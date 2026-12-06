@@ -19,7 +19,7 @@ def create_reservation_action(
     try:
         api_client.create_reservation(item_id, date_debut, date_fin)
     except ApiError as exc:
-        if exc.status_code in (409, 422):
+        if exc.status_code in (403, 409, 422):
             item = api_client.get_item(item_id)
             reservations = api_client.list_item_reservations(item_id)
             return templates.TemplateResponse(

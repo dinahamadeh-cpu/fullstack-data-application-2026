@@ -64,16 +64,20 @@ class ApiClient:
     def list_item_reservations(self, item_id: int) -> List[dict[str, Any]]:
         return self._send("GET", "/reservations", params={"item_id": item_id})
 
-    def create_reservation(self, item_id: int, date_debut: date, date_fin: date) -> dict[str, Any]:
-        return self._send(
-            "POST",
-            "/reservations",
-            json={
-                "item_id": item_id,
-                "date_debut": date_debut.isoformat(),
-                "date_fin": date_fin.isoformat(),
-            },
-        )
+    def create_reservation(
+        self,
+        item_id: int,
+        date_debut: date,
+        date_fin: date,
+    ) -> dict:
+        payload = {
+            "item_id": item_id,
+            # TODO séance 5 : emprunteur déduit du jeton par le backend
+            "borrower_id": 2,
+            "date_debut": date_debut.isoformat(),
+            "date_fin": date_fin.isoformat(),
+        }
+        return self._send("POST", "/reservations", json=payload)
 
     def cancel_reservation(self, reservation_id: int) -> dict[str, Any]:
         return self._send("POST", f"/reservations/{reservation_id}/annuler")

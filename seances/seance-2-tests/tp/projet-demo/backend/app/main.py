@@ -1,11 +1,42 @@
-from fastapi import FastAPI
-from app.routers import items, reservations # type: ignore
+from fastapi import FastAPI, HTTPException, Request, status
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
-app = FastAPI(title="GearShare API", version="0.1.0")
-app.include_router(items.router)
-app.include_router(reservations.router)
+from app.api.deps import DbSession
+from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from app.routers.items import router as items_router
+from app.routers.reservations import router as reservations_router
 
-@app.get("/health", tags=["monitoring"])
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+app = FastAPI(title="GearShare API")
 
+
+@app.exception_handler(NotFoundError)
+async def not_found_handler(_: Request, exc: NotFoundError) -> JSONResponse:
+    return JSONResponse(status_code=404, content={"detail": exc.message})
+
+
+@app.exception_handler(ConflictError)
+async def conflict_handler(_: Request, exc: ConflictError) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": exc.message})
+
+
+@app.exception_handler(ForbiddenError)
+async def forbidden_handler(_: Request, exc: ForbiddenError) -> JSONResponse:
+    return JSONResponse(status_code=403, content={"detail": exc.message})
+
+
+@app.get("/health")
+def health(db: DbSession) -> dict[str, str]:
+    try:
+        db.execute(text("SELECT 1"))
+    except SQLAlchemyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Base de données indisponible",
+        ) from exc
+    return {"status": "ok", "db": "ok"}
+
+
+app.include_router(items_router)
+app.include_router(reservations_router)
