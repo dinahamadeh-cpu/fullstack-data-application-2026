@@ -28,6 +28,8 @@ def create_item_action(
     disponible: Annotated[bool, Form()] = False,
 ):
     payload = {
+        # TODO séance 5 : propriétaire déduit du jeton par le backend
+        "owner_id": 1,
         "titre": titre,
         "tarif_jour": tarif_jour,
         "description": description if description else None,
