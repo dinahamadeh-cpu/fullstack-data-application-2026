@@ -1,7 +1,7 @@
-from fastapi import APIRouter, Path, Query, status
+from fastapi import APIRouter, Path, Query, status, Depends
 
 from app.api.deps import DbSession
-from app.schemas.reservation import ReservationCreate, ReservationRead
+from app.schemas.reservation import ReservationCreate, ReservationRead, ReservationUpdate
 from app.services.reservation import ReservationService
 
 router = APIRouter(prefix="/reservations", tags=["reservations"])
@@ -35,6 +35,14 @@ def get_reservation(
 
 @router.post("/{reservation_id}/annuler", response_model=ReservationRead)
 def cancel_reservation(
+    db: DbSession,
+    reservation_id: int = Path(ge=1),
+) -> ReservationRead:
+    return ReservationService(db).cancel_reservation(reservation_id)
+
+@router.patch("/{reservation_id}", response_model=ReservationRead)
+def patch_reservation(
+    payload: ReservationUpdate,
     db: DbSession,
     reservation_id: int = Path(ge=1),
 ) -> ReservationRead:

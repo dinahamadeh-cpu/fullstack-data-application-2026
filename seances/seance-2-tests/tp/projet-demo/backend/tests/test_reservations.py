@@ -456,3 +456,43 @@ def test_create_reservation_overlap_conflict(
     )
 
     assert overlap.status_code == 409
+    
+    
+def test_patch_cancel_reservation(
+    client: TestClient,
+    item: dict,
+    test_users: dict[str, User],
+) -> None:
+    created = client.post(
+        "/reservations",
+        json={
+            "item_id": item["id"],
+            "borrower_id": test_users["borrower"].id,
+            "date_debut": "2026-10-10",
+            "date_fin": "2026-10-12",
+        },
+    )
+    assert created.status_code == 201
+    reservation_id = created.json()["id"]
+
+    # 1ère annulation via PATCH -> 200 OK
+    resp_ok = client.patch(
+        f"/reservations/{reservation_id}",
+        json={"statut": "annulee"},
+    )
+    assert resp_ok.status_code == 200
+    assert resp_ok.json()["statut"] == "annulee"
+
+    # 2e annulation via PATCH -> 409 Conflict
+    resp_conflict = client.patch(
+        f"/reservations/{reservation_id}",
+        json={"statut": "annulee"},
+    )
+    assert resp_conflict.status_code == 409
+
+    # Réservation inexistante -> 404 Not Found
+    resp_not_found = client.patch(
+        "/reservations/999999",
+        json={"statut": "annulee"},
+    )
+    assert resp_not_found.status_code == 404
