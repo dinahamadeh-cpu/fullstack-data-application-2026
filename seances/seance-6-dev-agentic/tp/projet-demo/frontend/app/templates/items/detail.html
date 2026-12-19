@@ -231,6 +231,20 @@
             {% endif %}
           </td>
           <td>
+            {% if current_user_id and
+                  (current_user_role == "admin"
+                   or current_user_id == item.owner.id
+                   or current_user_id == r.borrower_id) %}
+              <a href="/reservations/{{ r.id }}/messages">Conversation</a>
+              {% if current_user_role != "admin" %}
+                {% set nombre_non_lus = messages_non_lus.get(r.id, 0) %}
+                {% if nombre_non_lus > 0 %}
+                  <span class="badge-alerte badge-non-lue">
+                    {{ nombre_non_lus }} message{{ "" if nombre_non_lus == 1 else "s" }} non lu{{ "" if nombre_non_lus == 1 else "s" }}
+                  </span>
+                {% endif %}
+              {% endif %}
+            {% endif %}
             {% if r.statut == "active" %}
               <form method="post" action="/reservations/{{ r.id }}" style="margin:0;">
                 <input type="hidden" name="item_id" value="{{ item.id }}">

@@ -95,6 +95,119 @@ def _parse_accessoires(accessoires: str) -> list[str]:
     return [entry.strip() for entry in accessoires.split(",") if entry.strip()]
 
 
+def _redirect_to_messages_login(reservation_id: int) -> RedirectResponse:
+    target = safe_redirect_target(f"/reservations/{reservation_id}/messages")
+    return RedirectResponse(
+        f"/connexion?suivant={quote(target, safe='/?=&')}",
+        status_code=303,
+    )
+
+
+def _message_thread_context(
+    reservation_id: int,
+    token: str,
+) -> dict:
+    current_user = api_client.get_me(token)
+    messages = api_client.list_reservation_messages(reservation_id, token)
+    reservation = api_client.get_reservation(reservation_id, token)
+    return {
+        "messages": messages,
+        "reservation": reservation,
+        "current_user_id": current_user["id"],
+    }
+
+
+def _render_message_thread(
+    request: Request,
+    reservation_id: int,
+    token: str,
+    *,
+    erreurs_message: list[str] | None = None,
+    saisie_message: str = "",
+    status_code: int = 200,
+):
+    context = _message_thread_context(reservation_id, token)
+    context["erreurs_message"] = erreurs_message or []
+    context["saisie_message"] = saisie_message
+    return templates.TemplateResponse(
+        request,
+        "reservations/messages.html",
+        context,
+        status_code=status_code,
+    )
+
+
+def _render_message_error(
+    request: Request,
+    exc: ApiError,
+) :
+    return templates.TemplateResponse(
+        request,
+        "reservations/messages.html",
+        {
+            "reservation": None,
+            "erreurs_message": exc.messages(),
+        },
+        status_code=exc.status_code,
+    )
+
+
+@router.get("/reservations/{reservation_id}/messages")
+def reservation_messages_page(
+    request: Request,
+    reservation_id: int,
+    token: TokenDep,
+):
+    if not token:
+        return _redirect_to_messages_login(reservation_id)
+    try:
+        return _render_message_thread(request, reservation_id, token)
+    except ApiError as exc:
+        if exc.status_code == 401:
+            return _redirect_to_messages_login(reservation_id)
+        if exc.status_code in (403, 404):
+            return _render_message_error(request, exc)
+        raise
+
+
+@router.post("/reservations/{reservation_id}/messages")
+def create_reservation_message_action(
+    request: Request,
+    reservation_id: int,
+    token: TokenDep,
+    contenu: Annotated[str, Form()],
+):
+    if not token:
+        return _redirect_to_messages_login(reservation_id)
+
+    try:
+        api_client.create_reservation_message(
+            reservation_id,
+            contenu,
+            token=token,
+        )
+    except ApiError as exc:
+        if exc.status_code == 401:
+            return _redirect_to_messages_login(reservation_id)
+        if exc.status_code in (403, 404):
+            return _render_message_error(request, exc)
+        if exc.status_code in (409, 422):
+            return _render_message_thread(
+                request,
+                reservation_id,
+                token,
+                erreurs_message=exc.messages(),
+                saisie_message=contenu,
+                status_code=exc.status_code,
+            )
+        raise
+
+    return RedirectResponse(
+        f"/reservations/{reservation_id}/messages",
+        status_code=303,
+    )
+
+
 @router.post("/items/{item_id}/reservations")
 def create_reservation_action(
     request: Request,

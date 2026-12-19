@@ -44,6 +44,11 @@ def _mock_item_detail(monkeypatch, *, user_id: int, item: dict = ITEM) -> None:
         "list_item_reservations",
         lambda _item_id, **_kwargs: [],
     )
+    monkeypatch.setattr(
+        api_client,
+        "list_unread_message_counts",
+        lambda _item_id, **_kwargs: [],
+    )
 
 
 def test_api_client_favoris_alertes_et_disponibilite_transmet_les_jetons() -> None:

@@ -105,6 +105,10 @@ class ItemUpdate(BaseModel):
     def normalize_tags(cls, tags: list[str]) -> list[str]:
         return _normalize_tags(tags)
 
+    @model_validator(mode="after")
+    def check_discount_order(self) -> "ItemUpdate":
+        _validate_discount_order(self.remise_3j_pct, self.remise_7j_pct)
+        return self
 
 class TagRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -112,10 +116,6 @@ class TagRead(BaseModel):
     id: int
     nom: str
 
-    @model_validator(mode="after")
-    def check_discount_order(self) -> "ItemUpdate":
-        _validate_discount_order(self.remise_3j_pct, self.remise_7j_pct)
-        return self
 
 
 class ItemRead(BaseModel):

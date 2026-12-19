@@ -21,3 +21,8 @@ button, .btn { display: inline-block; padding: 0.5rem 1rem; border: none; border
 .badge-alerte { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.875rem; }
 .badge-lue { background: #e5e7eb; }
 .badge-non-lue { background: #dbeafe; color: #1e40af; font-weight: 600; }
+.fil-messages { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.message-conversation { border: 1px solid var(--couleur-bordure); border-radius: 4px; padding: 1rem; }
+.message-conversation p:first-child { margin-top: 0; }
+.message-conversation p:last-child { margin-bottom: 0; }
+.contenu-message { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -78,6 +78,9 @@ class ProlongationUiTests(unittest.TestCase):
             )
         )
         stack.enter_context(
+            patch.object(api_client, "list_unread_message_counts", return_value=[])
+        )
+        stack.enter_context(
             patch.object(api_client, "get_etats_des_lieux", return_value={})
         )
         stack.enter_context(
@@ -218,6 +221,9 @@ class ProlongationUiTests(unittest.TestCase):
                 "list_item_reservations",
                 return_value=[reservation],
             )
+        )
+        stack.enter_context(
+            patch.object(api_client, "list_unread_message_counts", return_value=[])
         )
         stack.enter_context(
             patch.object(api_client, "get_etats_des_lieux", return_value={})

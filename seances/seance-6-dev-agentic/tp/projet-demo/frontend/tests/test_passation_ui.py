@@ -63,6 +63,11 @@ def _configure_detail_mocks(
     )
     monkeypatch.setattr(
         api_client,
+        "list_unread_message_counts",
+        lambda _item_id, **_kwargs: [],
+    )
+    monkeypatch.setattr(
+        api_client,
         "get_etats_des_lieux",
         lambda _reservation_id, **_kwargs: {},
     )

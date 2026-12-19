@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}
+  {% if reservation %}
+    Messagerie — Réservation #{{ reservation.id }} — GearShare
+  {% else %}
+    Messagerie indisponible — GearShare
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+{% if reservation %}
+<h1>Messagerie de la réservation #{{ reservation.id }}</h1>
+<p>
+  Objet : <a href="/items/{{ reservation.item_id }}">{{ reservation.item_id }}</a>
+</p>
+<p><a href="/items/{{ reservation.item_id }}">Retour à l'objet</a></p>
+
+{% if erreurs_message %}
+  <div class="alerte alerte-erreur" role="alert">
+    <ul>
+      {% for erreur in erreurs_message %}
+        <li>{{ erreur }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+{% if messages %}
+  <ol class="fil-messages" aria-label="Historique chronologique des messages">
+    {% for message in messages %}
+      <li class="message-conversation">
+        <p>
+          <strong>
+            {{ "Vous" if message.auteur_id == current_user_id else "Autre participant" }}
+          </strong>
+          · <time datetime="{{ message.created_at }}">{{ message.created_at }}</time>
+        </p>
+        <p class="contenu-message">{{ message.contenu }}</p>
+      </li>
+    {% endfor %}
+  </ol>
+{% else %}
+  <p>Aucun message pour le moment.</p>
+{% endif %}
+
+{% if reservation.statut == "annulee" %}
+  <p class="alerte alerte-avertissement">
+    Cette réservation est annulée. La conversation est disponible en lecture seule.
+  </p>
+{% else %}
+  <form method="post" action="/reservations/{{ reservation.id }}/messages">
+    <label for="contenu">Votre message</label>
+    <textarea
+      id="contenu"
+      name="contenu"
+      rows="4"
+      minlength="1"
+      maxlength="1000"
+      required
+    >{{ saisie_message }}</textarea>
+    <button type="submit">Envoyer</button>
+  </form>
+{% endif %}
+{% else %}
+  <h1>Messagerie indisponible</h1>
+  {% if erreurs_message %}
+    <div class="alerte alerte-erreur" role="alert">
+      <ul>
+        {% for erreur in erreurs_message %}
+          <li>{{ erreur }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

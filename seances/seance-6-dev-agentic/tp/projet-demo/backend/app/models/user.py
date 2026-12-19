@@ -9,6 +9,7 @@ from app.models.base import Base
 if TYPE_CHECKING:
     from app.models.favori import Favori
     from app.models.item import Item
+    from app.models.message import Message
     from app.models.reservation import Reservation
 
 
@@ -47,6 +48,11 @@ class User(Base):
     )
     favoris: Mapped[list["Favori"]] = relationship(
         back_populates="user",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    messages: Mapped[list["Message"]] = relationship(
+        back_populates="auteur",
         cascade="all, delete-orphan",
         passive_deletes=True,
     )

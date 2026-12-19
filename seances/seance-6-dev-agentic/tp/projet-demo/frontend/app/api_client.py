@@ -272,6 +272,53 @@ class ApiClient:
             "GET", "/reservations", params={"item_id": item_id}, token=token
         )
 
+    def get_reservation(
+        self,
+        reservation_id: int,
+        token: str | None,
+    ) -> dict[str, Any]:
+        return self._send(
+            "GET",
+            f"/reservations/{reservation_id}",
+            token=token,
+        )
+
+    def list_reservation_messages(
+        self,
+        reservation_id: int,
+        token: str | None,
+    ) -> List[dict[str, Any]]:
+        return self._send(
+            "GET",
+            f"/reservations/{reservation_id}/messages",
+            token=token,
+        )
+
+    def create_reservation_message(
+        self,
+        reservation_id: int,
+        contenu: str,
+        token: str | None,
+    ) -> dict[str, Any]:
+        return self._send(
+            "POST",
+            f"/reservations/{reservation_id}/messages",
+            json={"contenu": contenu},
+            token=token,
+        )
+
+    def list_unread_message_counts(
+        self,
+        item_id: int,
+        token: str | None,
+    ) -> List[dict[str, Any]]:
+        return self._send(
+            "GET",
+            "/reservations/messages/non-lus",
+            params={"item_id": item_id},
+            token=token,
+        )
+
     def create_reservation(
         self,
         item_id: int,
