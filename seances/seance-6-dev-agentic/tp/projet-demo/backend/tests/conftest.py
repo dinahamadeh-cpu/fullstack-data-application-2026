@@ -122,6 +122,19 @@ def bob(db_session: Session) -> User:
 
 
 @pytest.fixture
+def admin(db_session: Session) -> User:
+    user = User(
+        email="admin@test.fr",
+        display_name="Admin",
+        password_hash=hash_password("motdepasse-admin"),
+        role="admin",
+    )
+    db_session.add(user)
+    db_session.flush()
+    return user
+
+
+@pytest.fixture
 def client_alice(alice: User) -> TestClient:
     token, _ = create_access_token(alice.id)
     with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as test_client:
@@ -131,6 +144,13 @@ def client_alice(alice: User) -> TestClient:
 @pytest.fixture
 def client_bob(bob: User) -> TestClient:
     token, _ = create_access_token(bob.id)
+    with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def client_admin(admin: User) -> TestClient:
+    token, _ = create_access_token(admin.id)
     with TestClient(app, headers={"Authorization": f"Bearer {token}"}) as test_client:
         yield test_client
 

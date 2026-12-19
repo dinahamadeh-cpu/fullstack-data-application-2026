@@ -64,7 +64,7 @@ class ProlongationUiTests(unittest.TestCase):
             patch.object(
                 api_client,
                 "get_me",
-                side_effect=lambda token: {"id": user_id},
+                side_effect=lambda token: {"id": user_id, "role": "member"},
             )
         )
         stack.enter_context(
@@ -193,7 +193,7 @@ class ProlongationUiTests(unittest.TestCase):
         self.assertNotIn('action="/reservations/70/prolongations"', inactive.text)
 
     def test_ui_prolongation_actions_visibles_uniquement_proprietaire(self) -> None:
-        user = {"id": 1}
+        user = {"id": 1, "role": "member"}
         histories = {70: [dict(DEMANDE_EN_ATTENTE)]}
         reservation = dict(RESERVATION)
         stack = ExitStack()

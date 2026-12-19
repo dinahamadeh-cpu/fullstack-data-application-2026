@@ -1,9 +1,10 @@
+from typing import Annotated
 from datetime import date
 
 from fastapi import APIRouter, Query, status
 
 from app.api.deps import CurrentUser, DbSession
-from app.schemas.item import ItemCreate, ItemRead, ItemUpdate
+from app.schemas.item import ItemCreate, ItemRead, ItemUpdate, ItemSearch, ItemUpdate
 from app.schemas.reservation import ReservationEstimationRead
 from app.services.item import ItemService
 from app.services.reservation import ReservationService
@@ -23,20 +24,9 @@ def create_item(
 @router.get("", response_model=list[ItemRead])
 def list_items(
     db: DbSession,
-    skip: int = Query(default=0, ge=0),
-    limit: int = Query(default=20, ge=1, le=100),
-    q: str | None = None,
-    disponible: bool | None = None,
-    owner_id: int | None = Query(default=None, ge=1),
+    filters: Annotated[ItemSearch, Query()],
 ) -> list[ItemRead]:
-    return ItemService(db).list_items(
-        skip=skip,
-        limit=limit,
-        q=q,
-        disponible=disponible,
-        owner_id=owner_id,
-    )
-
+    return ItemService(db).list_items(**filters.model_dump())
 
 @router.get(
     "/{item_id}/estimation",

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Gestion des catégories — GearShare{% endblock %}
+
+{% block content %}
+<h1>Gestion des catégories</h1>
+
+{% if message %}
+  <p class="alerte alerte-succes" role="status">{{ message }}</p>
+{% endif %}
+
+{% if erreurs %}
+  <div class="alerte alerte-erreur" role="alert">
+    <ul>
+      {% for erreur in erreurs %}
+        <li>{{ erreur }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+<section aria-labelledby="create-category-title">
+  <h2 id="create-category-title">Ajouter une catégorie</h2>
+  <form method="post" action="/admin/categories">
+    <label for="nouvelle-categorie">Nom :</label>
+    <input
+      type="text"
+      id="nouvelle-categorie"
+      name="nom"
+      value="{{ saisie_nom }}"
+      maxlength="80"
+      required
+    >
+    <button type="submit">Créer</button>
+  </form>
+</section>
+
+<section aria-labelledby="category-list-title">
+  <h2 id="category-list-title">Catégories existantes</h2>
+  {% if categories %}
+    <ul>
+      {% for categorie in categories %}
+        <li>
+          <form method="post" action="/admin/categories/{{ categorie.id }}/modifier">
+            <label for="categorie-{{ categorie.id }}">Nom :</label>
+            <input
+              type="text"
+              id="categorie-{{ categorie.id }}"
+              name="nom"
+              value="{% if saisie_id == categorie.id %}{{ saisie_nom }}{% else %}{{ categorie.nom }}{% endif %}"
+              maxlength="80"
+              required
+            >
+            <button type="submit">Renommer</button>
+          </form>
+          <form
+            method="post"
+            action="/admin/categories/{{ categorie.id }}/supprimer"
+            onsubmit="return confirm('Supprimer cette catégorie ? Les annonces seront conservées sans catégorie.');"
+          >
+            <button type="submit">Supprimer</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Aucune catégorie n'est disponible.</p>
+  {% endif %}
+</section>
+{% endblock %}

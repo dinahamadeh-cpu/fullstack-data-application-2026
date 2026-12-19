@@ -109,6 +109,124 @@ def test_create_item(client_alice: TestClient) -> None:
     assert data["disponible"] is True
 
 
+def test_ac_03_1_associe_categorie_facultative_et_tags(
+    client_alice: TestClient,
+    client_admin: TestClient,
+) -> None:
+    category_response = client_admin.post(
+        "/categories",
+        json={"nom": "Bricolage"},
+    )
+    category_id = category_response.json()["id"]
+
+    created = client_alice.post(
+        "/items",
+        json={
+            "titre": "Perceuse",
+            "tarif_jour": 12.0,
+            "categorie_id": category_id,
+            "tags": ["batterie", "sans-fil"],
+        },
+    )
+
+    assert created.status_code == 201
+    assert created.json()["categorie"] == {
+        "id": category_id,
+        "nom": "Bricolage",
+    }
+    assert {tag["nom"] for tag in created.json()["tags"]} == {
+        "batterie",
+        "sans-fil",
+    }
+
+    updated = client_alice.patch(
+        f"/items/{created.json()['id']}",
+        json={"categorie_id": None, "tags": []},
+    )
+
+    assert updated.status_code == 200
+    assert updated.json()["categorie"] is None
+    assert updated.json()["tags"] == []
+
+
+def test_ac_03_2_normalise_et_dedoublonne_tags(
+    client_alice: TestClient,
+) -> None:
+    response = client_alice.post(
+        "/items",
+        json={
+            "titre": "Perceuse",
+            "tarif_jour": 12.0,
+            "tags": [" Batterie ", "BATTERIE", "Sans fil"],
+        },
+    )
+
+    assert response.status_code == 201
+    assert {tag["nom"] for tag in response.json()["tags"]} == {
+        "batterie",
+        "sans fil",
+    }
+
+
+def test_ac_03_3_refuse_modification_par_un_tiers(
+    client_alice: TestClient,
+    client_bob: TestClient,
+    client_admin: TestClient,
+) -> None:
+    category_response = client_admin.post(
+        "/categories",
+        json={"nom": "Bricolage"},
+    )
+    item_response = client_alice.post(
+        "/items",
+        json={"titre": "Perceuse", "tarif_jour": 12.0},
+    )
+
+    response = client_bob.patch(
+        f"/items/{item_response.json()['id']}",
+        json={
+            "categorie_id": category_response.json()["id"],
+            "tags": ["batterie"],
+        },
+    )
+    unchanged = client_alice.get(f"/items/{item_response.json()['id']}")
+
+    assert response.status_code == 403
+    assert unchanged.json()["categorie"] is None
+    assert unchanged.json()["tags"] == []
+
+
+def test_ac_03_4_refuse_categorie_absente_ou_trop_de_tags(
+    client_alice: TestClient,
+) -> None:
+    missing_category = client_alice.post(
+        "/items",
+        json={
+            "titre": "Perceuse",
+            "tarif_jour": 12.0,
+            "categorie_id": 999999,
+        },
+    )
+    too_many_tags = client_alice.post(
+        "/items",
+        json={
+            "titre": "Perceuse",
+            "tarif_jour": 12.0,
+            "tags": [f"tag-{index}" for index in range(11)],
+        },
+    )
+    too_long_tag = client_alice.post(
+        "/items",
+        json={
+            "titre": "Perceuse",
+            "tarif_jour": 12.0,
+            "tags": ["x" * 51],
+        },
+    )
+
+    assert missing_category.status_code == 404
+    assert too_many_tags.status_code == 422
+    assert too_long_tag.status_code == 422
 def test_ac_01_1_creer_et_modifier_regles_tarifaires_item(
     client_alice: TestClient,
     item: dict,
@@ -263,7 +381,7 @@ def test_list_items_filters(client: TestClient, client_alice: TestClient) -> Non
     assert response.status_code == 200
     titres_q = [i["titre"] for i in response.json()]
     assert "Caméra Sony" in titres_q
-    assert "Trépied vidéo" not in titres_q
+    assert "Trépied vidéo" in titres_q
 
     response = client.get("/items?disponible=true")
     assert response.status_code == 200

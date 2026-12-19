@@ -65,9 +65,22 @@
 {% endif %}
 
 <h1>{{ item.titre }}</h1>
+{% if current_user_id and item.owner is defined and current_user_id == item.owner.id %}
+  <p><a href="/items/{{ item.id }}/modifier" class="btn">Modifier l'annonce</a></p>
+{% endif %}
 <p><strong>Tarif :</strong> {{ item.tarif_jour }} € / jour</p>
 <p><strong>Statut :</strong> {{ "Disponible" if item.disponible else "Indisponible" }}</p>
 <p><strong>Description :</strong> {{ item.description or "Aucune description." }}</p>
+<p><strong>Catégorie :</strong> {{ item.categorie.nom if item.categorie else "Aucune" }}</p>
+<p><strong>Tags :</strong>
+  {% if item.tags %}
+    {% for tag in item.tags %}
+      {{ tag.nom }}{% if not loop.last %}, {% endif %}
+    {% endfor %}
+  {% else %}
+    Aucun
+  {% endif %}
+</p>
 
 {% if current_user_id == item.owner.id and not item.disponible %}
   <form method="post" action="/items/{{ item.id }}/disponibilite">

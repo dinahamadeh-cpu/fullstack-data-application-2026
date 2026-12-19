@@ -1,5 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ForbiddenError
@@ -38,6 +39,40 @@ def test_get_me_authenticated_returns_user(client_alice: TestClient, alice: User
     res = client_alice.get("/auth/me")
     assert res.status_code == 200
     assert res.json()["email"] == alice.email
+    assert res.json()["role"] == "member"
+
+
+def test_user_role_defaults_to_member(alice: User):
+    assert alice.role == "member"
+
+
+def test_register_does_not_allow_admin_role(client: TestClient):
+    response = client.post(
+        "/auth/register",
+        json={
+            "email": "new-user@test.fr",
+            "password": "motdepasse-utilisateur",
+            "display_name": "Nouvel utilisateur",
+            "role": "admin",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["role"] == "member"
+
+
+def test_user_role_constraint_rejects_unknown_value(db_session: Session):
+    user = User(
+        email="invalid-role@test.fr",
+        display_name="Invalid role",
+        password_hash="unused",
+        role="superadmin",
+    )
+
+    with pytest.raises(IntegrityError):
+        with db_session.begin_nested():
+            db_session.add(user)
+            db_session.flush()
 
 
 # 3. Routes publiques : GET /items et GET /items/{id}

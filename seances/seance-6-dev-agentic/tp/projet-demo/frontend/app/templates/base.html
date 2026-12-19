@@ -12,6 +12,9 @@
       <a href="/items" class="logo"><strong>GearShare</strong></a>
       <a href="/items">Objets</a>
       <a href="/demandes">Recherche urgente</a>
+      {% if user_role == "admin" %}
+        <a href="/admin/categories">Gérer les catégories</a>
+      {% endif %}
       <div style="margin-left: auto; display: flex; gap: 1rem; align-items: center;">
         {% if request.cookies.get("access_token") %}
           <a href="/items/new">+ Proposer un objet</a>

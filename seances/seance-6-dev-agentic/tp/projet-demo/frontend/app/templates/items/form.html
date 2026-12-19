@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}Proposer un objet — GearShare{% endblock %}
+{% block title %}{% if edition %}Modifier une annonce{% else %}Proposer un objet{% endif %} — GearShare{% endblock %}
 
 {% block content %}
-<p><a href="/items">← Annuler</a></p>
-<h1>Proposer un nouvel objet</h1>
+<p><a href="{% if edition %}/items/{{ item.id }}{% else %}/items{% endif %}">← Annuler</a></p>
+<h1>{% if edition %}Modifier l'annonce{% else %}Proposer un nouvel objet{% endif %}</h1>
 
 {% if erreurs %}
-  <div class="alerte alerte-erreur">
+  <div class="alerte alerte-erreur" role="alert">
     <ul>
       {% for err in erreurs %}
         <li>{{ err }}</li>
@@ -16,15 +16,52 @@
   </div>
 {% endif %}
 
-<form method="post" action="/items">
+{% if saisie %}
+  {% set titre_value = saisie.titre %}
+  {% set description_value = saisie.description %}
+  {% set tarif_value = saisie.tarif_jour %}
+  {% set disponible_value = saisie.disponible %}
+  {% set categorie_value = saisie.categorie_id %}
+  {% set tags_value = saisie.tags %}
+{% elif edition %}
+  {% set titre_value = item.titre %}
+  {% set description_value = item.description %}
+  {% set tarif_value = item.tarif_jour %}
+  {% set disponible_value = item.disponible %}
+  {% set categorie_value = item.categorie.id if item.categorie else '' %}
+  {% set tags_value = item.tags|map(attribute="nom")|join(", ") %}
+{% else %}
+  {% set titre_value = '' %}
+  {% set description_value = '' %}
+  {% set tarif_value = '' %}
+  {% set disponible_value = true %}
+  {% set categorie_value = '' %}
+  {% set tags_value = '' %}
+{% endif %}
+
+<form method="post" action="{% if edition %}/items/{{ item.id }}/modifier{% else %}/items{% endif %}">
   <label for="titre">Titre :</label>
-  <input type="text" id="titre" name="titre" value="{{ saisie.titre if saisie else '' }}" required minlength="3">
+  <input type="text" id="titre" name="titre" value="{{ titre_value }}" required minlength="3">
 
   <label for="description">Description :</label>
-  <textarea id="description" name="description" rows="4">{{ saisie.description if saisie else '' }}</textarea>
+  <textarea id="description" name="description" rows="4">{{ description_value or '' }}</textarea>
 
   <label for="tarif_jour">Tarif par jour (€) :</label>
-  <input type="number" id="tarif_jour" name="tarif_jour" step="0.01" min="0.01" value="{{ saisie.tarif_jour if saisie else '' }}" required>
+  <input type="number" id="tarif_jour" name="tarif_jour" step="0.01" min="0.01" value="{{ tarif_value }}" required>
+
+  <label for="categorie_id">Catégorie :</label>
+  <select id="categorie_id" name="categorie_id">
+    <option value="">Aucune catégorie</option>
+    {% for categorie in categories %}
+      <option value="{{ categorie.id }}" {% if categorie_value|string == categorie.id|string %}selected{% endif %}>
+        {{ categorie.nom }}
+      </option>
+    {% endfor %}
+  </select>
+
+  <label for="tags">Tags (séparés par des virgules) :</label>
+  <input type="text" id="tags" name="tags" value="{{ tags_value }}" aria-describedby="tags-help">
+  <small id="tags-help">10 tags maximum, 50 caractères par tag.</small>
 
   <label for="remise_3j_pct">Remise dès 3 jours (%) — optionnelle :</label>
   <input
@@ -59,10 +96,10 @@
   >
 
   <label>
-    <input type="checkbox" name="disponible" {% if not saisie or saisie.disponible %}checked{% endif %}>
+    <input type="checkbox" name="disponible" {% if disponible_value %}checked{% endif %}>
     Disponible immédiatement
   </label>
 
-  <button type="submit">Ajouter l'objet</button>
+  <button type="submit">{% if edition %}Enregistrer les modifications{% else %}Ajouter l'objet{% endif %}</button>
 </form>
 {% endblock %}

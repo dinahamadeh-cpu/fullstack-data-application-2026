@@ -1,4 +1,6 @@
 from datetime import datetime
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
@@ -14,6 +16,7 @@ class UserRead(BaseModel):
     id: int
     email: EmailStr
     display_name: str
+    role: Literal["member", "admin"]
     created_at: datetime
 
 
