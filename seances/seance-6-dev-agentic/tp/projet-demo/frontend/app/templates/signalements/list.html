@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Signalements — GearShare{% endblock %}
+
+{% block content %}
+<h1>Modération des signalements</h1>
+
+{% if message %}
+  <p class="alerte alerte-succes" role="status">{{ message }}</p>
+{% endif %}
+
+{% if erreurs %}
+  <div class="alerte alerte-erreur" role="alert">
+    <ul>
+      {% for erreur in erreurs %}
+        <li>{{ erreur }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+{% if signalements %}
+  <table>
+    <thead>
+      <tr>
+        <th>Annonce</th>
+        <th>Signalant</th>
+        <th>Motif et commentaire</th>
+        <th>État</th>
+        <th>Date de création</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for signalement in signalements %}
+        <tr>
+          <td>
+            <strong>{{ signalement.item.titre }}</strong>
+            <span>(#{{ signalement.item.id }})</span>
+            {% if signalement.item.suspendue %}
+              <p>Annonce suspendue</p>
+            {% endif %}
+          </td>
+          <td>
+            {{ signalement.reporter.display_name }}
+            <span>(#{{ signalement.reporter.id }})</span>
+          </td>
+          <td>
+            <strong>{{ signalement.motif }}</strong>
+            <p>{{ signalement.commentaire }}</p>
+          </td>
+          <td>{{ signalement.statut }}</td>
+          <td>{{ signalement.created_at }}</td>
+          <td>
+            {% if signalement.statut == "en_attente" %}
+              <form
+                method="post"
+                action="/admin/signalements/{{ signalement.id }}/traiter"
+              >
+                <label>
+                  <input
+                    type="checkbox"
+                    name="suspendre_annonce"
+                    value="true"
+                  >
+                  Suspendre l'annonce
+                </label>
+                <button type="submit" name="decision" value="valide">
+                  Valider
+                </button>
+              </form>
+              <form
+                method="post"
+                action="/admin/signalements/{{ signalement.id }}/traiter"
+              >
+                <button type="submit" name="decision" value="rejete">
+                  Rejeter
+                </button>
+              </form>
+            {% else %}
+              <span>Dossier traité</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>Aucun signalement à afficher.</p>
+{% endif %}
+
+{% if has_previous or has_next %}
+  <nav aria-label="Pagination des signalements">
+    {% if has_previous %}
+      <a href="/admin/signalements?skip={{ [skip - limit, 0]|max }}&amp;limit={{ limit }}">
+        Précédent
+      </a>
+    {% endif %}
+    {% if has_next %}
+      <a href="/admin/signalements?skip={{ skip + limit }}&amp;limit={{ limit }}">
+        Suivant
+      </a>
+    {% endif %}
+  </nav>
+{% endif %}
+{% endblock %}

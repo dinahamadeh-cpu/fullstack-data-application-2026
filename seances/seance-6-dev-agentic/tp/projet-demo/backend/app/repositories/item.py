@@ -57,7 +57,7 @@ class ItemRepository:
             joinedload(Item.owner),
             selectinload(Item.categorie),
             selectinload(Item.tags),
-        )
+        ).where(Item.suspendue.is_(False))
         if q:
             pattern = f"%{q}%"
             stmt = stmt.where(

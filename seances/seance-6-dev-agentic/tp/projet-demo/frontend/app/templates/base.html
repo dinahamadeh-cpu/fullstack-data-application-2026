@@ -14,6 +14,7 @@
       <a href="/demandes">Recherche urgente</a>
       {% if user_role == "admin" %}
         <a href="/admin/categories">Gérer les catégories</a>
+        <a href="/admin/signalements">Modérer les signalements</a>
       {% endif %}
       <div style="margin-left: auto; display: flex; gap: 1rem; align-items: center;">
         {% if request.cookies.get("access_token") %}

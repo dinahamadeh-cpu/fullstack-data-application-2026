@@ -131,7 +131,7 @@ class ReservationService:
         date_fin: date,
     ) -> tuple[Decimal, TarificationDetail]:
         item = self.item_repo.get(item_id)
-        if item is None:
+        if item is None or item.suspendue:
             raise NotFoundError(f"Item {item_id} introuvable")
         if date_fin <= date_debut:
             raise InvalidInputError(
@@ -161,6 +161,8 @@ class ReservationService:
         if item.owner_id == borrower_id:
             raise ForbiddenError("Un propriétaire ne peut pas réserver son propre matériel")
 
+        if item.suspendue:
+            raise ConflictError("Cette annonce est suspendue")
         if not item.disponible:
             raise ConflictError("Cet objet n'est pas disponible à la location")
 

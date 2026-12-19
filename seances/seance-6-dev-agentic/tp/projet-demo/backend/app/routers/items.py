@@ -51,7 +51,7 @@ def estimate_item_reservation(
 
 @router.get("/{item_id}", response_model=ItemRead)
 def get_item(item_id: int, db: DbSession) -> ItemRead:
-    return ItemService(db).get_item(item_id)
+    return ItemService(db).get_public_item(item_id)
 
 
 @router.patch("/{item_id}", response_model=ItemRead)

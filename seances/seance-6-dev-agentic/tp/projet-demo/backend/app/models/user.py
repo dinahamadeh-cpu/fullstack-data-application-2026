@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from app.models.item import Item
     from app.models.message import Message
     from app.models.reservation import Reservation
+    from app.models.signalement import Signalement
 
 
 class User(Base):
@@ -53,6 +54,11 @@ class User(Base):
     )
     messages: Mapped[list["Message"]] = relationship(
         back_populates="auteur",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    signalements: Mapped[list["Signalement"]] = relationship(
+        back_populates="reporter",
         cascade="all, delete-orphan",
         passive_deletes=True,
     )

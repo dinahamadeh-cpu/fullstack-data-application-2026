@@ -4,7 +4,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import RedirectResponse
 
 from app.api_client import ApiError, api_client
-from app.deps import TokenDep
+from app.deps import TokenDep, require_admin
 from app.templating import templates
 
 router = APIRouter()
@@ -22,7 +22,7 @@ def categories_page(
     token: TokenDep,
     message: str | None = None,
 ):
-    denied = _require_admin(request, token)
+    denied = require_admin(request, token, "/admin/categories")
     if denied is not None:
         return denied
     return _render_categories(
@@ -38,7 +38,7 @@ def create_category(
     token: TokenDep,
     nom: Annotated[str, Form()],
 ):
-    denied = _require_admin(request, token)
+    denied = require_admin(request, token, "/admin/categories")
     if denied is not None:
         return denied
     try:
@@ -63,7 +63,7 @@ def update_category(
     token: TokenDep,
     nom: Annotated[str, Form()],
 ):
-    denied = _require_admin(request, token)
+    denied = require_admin(request, token, "/admin/categories")
     if denied is not None:
         return denied
     try:
@@ -92,7 +92,7 @@ def delete_category(
     category_id: int,
     token: TokenDep,
 ):
-    denied = _require_admin(request, token)
+    denied = require_admin(request, token, "/admin/categories")
     if denied is not None:
         return denied
     try:
@@ -107,23 +107,6 @@ def delete_category(
             )
         raise
     return RedirectResponse("/admin/categories?message=deleted", status_code=303)
-
-
-def _require_admin(request: Request, token: str | None):
-    if not token:
-        return RedirectResponse(
-            url="/connexion?suivant=/admin/categories",
-            status_code=303,
-        )
-    user = api_client.get_me(token)
-    if user["role"] != "admin":
-        return templates.TemplateResponse(
-            request,
-            "erreur.html",
-            {"message": "Cette page est réservée aux administrateurs."},
-            status_code=403,
-        )
-    return None
 
 
 def _render_categories(

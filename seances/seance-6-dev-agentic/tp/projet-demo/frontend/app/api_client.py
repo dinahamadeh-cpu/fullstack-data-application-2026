@@ -265,6 +265,55 @@ class ApiClient:
             token=token,
         )
 
+    def create_signalement(
+        self,
+        item_id: int,
+        motif: str,
+        commentaire: str,
+        token: str | None,
+    ) -> dict[str, Any]:
+        return self._send(
+            "POST",
+            f"/items/{item_id}/signalements",
+            json={"motif": motif, "commentaire": commentaire},
+            token=token,
+        )
+
+    def list_signalements(
+        self,
+        token: str | None,
+        *,
+        statut: str | None = None,
+        skip: int = 0,
+        limit: int = 20,
+    ) -> List[dict[str, Any]]:
+        params: dict[str, str | int] = {"skip": skip, "limit": limit}
+        if statut is not None:
+            params["statut"] = statut
+        return self._send(
+            "GET",
+            "/signalements",
+            params=params,
+            token=token,
+        )
+
+    def traiter_signalement(
+        self,
+        signalement_id: int,
+        decision: str,
+        suspendre_annonce: bool,
+        token: str | None,
+    ) -> dict[str, Any]:
+        return self._send(
+            "PATCH",
+            f"/signalements/{signalement_id}/traiter",
+            json={
+                "decision": decision,
+                "suspendre_annonce": suspendre_annonce,
+            },
+            token=token,
+        )
+
     def list_item_reservations(
         self, item_id: int, token: str | None = None
     ) -> List[dict[str, Any]]:

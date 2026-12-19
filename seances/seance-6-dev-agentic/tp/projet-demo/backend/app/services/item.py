@@ -23,6 +23,12 @@ class ItemService:
             raise NotFoundError(f"Item {item_id} introuvable")
         return item
 
+    def get_public_item(self, item_id: int) -> Item:
+        item = self.repo.get(item_id)
+        if item is None or item.suspendue:
+            raise NotFoundError(f"Annonce {item_id} introuvable")
+        return item
+
     def list_items(
         self,
         *,

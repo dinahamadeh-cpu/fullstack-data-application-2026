@@ -11,6 +11,7 @@ from app.models.passation import PassationPin
 from app.models.prolongation_pret import ProlongationPret
 from app.models.proposition_pret import PropositionPret
 from app.models.reservation import Reservation
+from app.models.signalement import Signalement
 from app.models.tag import Tag
 from app.models.user import User
 
@@ -30,4 +31,5 @@ __all__ = [
     "EtatDesLieux",
     "PassationPin",
     "ProlongationPret",
+    "Signalement",
 ]
