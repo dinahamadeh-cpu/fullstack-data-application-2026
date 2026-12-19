@@ -1,12 +1,45 @@
 from decimal import Decimal
 
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.item import Item
 from app.models.user import User
 from app.repositories.item import ItemRepository
 from app.services.item import ItemService
+
+
+def test_item_model_refuse_regles_tarifaires_hors_limites(
+    db_session: Session,
+    alice: User,
+) -> None:
+    regles_invalides = [
+        {"remise_3j_pct": Decimal("-0.01")},
+        {"remise_3j_pct": Decimal("100")},
+        {"remise_7j_pct": Decimal("-0.01")},
+        {"remise_7j_pct": Decimal("100")},
+        {
+            "remise_3j_pct": Decimal("20"),
+            "remise_7j_pct": Decimal("19.99"),
+        },
+        {"forfait_weekend": Decimal("0")},
+        {"forfait_weekend": Decimal("-0.01")},
+    ]
+
+    for regles in regles_invalides:
+        with pytest.raises(IntegrityError):
+            with db_session.begin_nested():
+                db_session.add(
+                    Item(
+                        owner_id=alice.id,
+                        titre="Objet avec règle invalide",
+                        tarif_jour=Decimal("10.00"),
+                        **regles,
+                    )
+                )
+                db_session.flush()
 
 
 def test_create_item(client_alice: TestClient) -> None:

@@ -35,6 +35,27 @@ def test_create_reservation(
     assert data["statut"] == "active"
 
 
+def test_reservation_model_accepte_snapshot_historique_null(
+    db_session,
+    bob: User,
+    item: dict,
+) -> None:
+    reservation = Reservation(
+        item_id=item["id"],
+        borrower_id=bob.id,
+        date_debut=date(2027, 1, 10),
+        date_fin=date(2027, 1, 12),
+        statut="active",
+        prix_total_fige=None,
+        detail_tarification=None,
+    )
+    db_session.add(reservation)
+    db_session.flush()
+
+    assert reservation.prix_total_fige is None
+    assert reservation.detail_tarification is None
+
+
 def test_create_reservation_verrouille_item_avant_controle_chevauchement(
     db_session,
     bob: User,
