@@ -1,4 +1,4 @@
-from typing import Annotated, Any, Optional
+from typing import Annotated, Any
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
@@ -11,15 +11,53 @@ router = APIRouter()
 
 @router.get("/items", response_class=HTMLResponse)
 def list_items_page(request: Request):
-    items = api_client.list_items()
-    return templates.TemplateResponse(request, "items/list.html", {"items": items})
+    filter_names = (
+        "q",
+        "categorie_id",
+        "prix_min",
+        "prix_max",
+        "date_debut",
+        "date_fin",
+        "tri",
+    )
+    filters = {
+        name: request.query_params.get(name, "")
+        for name in filter_names
+    }
+    search_params = {
+        name: value for name, value in filters.items() if value != ""
+    }
+    categories = api_client.list_categories()
+    erreurs: list[str] = []
+    status_code = 200
+    try:
+        items = api_client.list_items(**search_params)
+    except ApiError as exc:
+        if exc.status_code not in (404, 422):
+            raise
+        erreurs = exc.messages()
+        items = []
+        status_code = exc.status_code
+
+    return templates.TemplateResponse(
+        request,
+        "items/list.html",
+        {
+            "items": items,
+            "categories": categories,
+            "filters": filters,
+            "recherche_effectuee": bool(search_params),
+            "erreurs": erreurs,
+        },
+        status_code=status_code,
+    )
 
 
 @router.get("/items/new", response_class=HTMLResponse)
 def new_item_page(request: Request, token: TokenDep):
     if not token:
         return RedirectResponse(url="/connexion?suivant=/items/new", status_code=303)
-    return templates.TemplateResponse(request, "items/form.html")
+    return _render_item_form(request, categories=api_client.list_categories())
 
 
 def load_item_detail_context(
@@ -99,32 +137,131 @@ def create_item_action(
     request: Request,
     token: TokenDep,
     titre: Annotated[str, Form()],
-    tarif_jour: Annotated[float, Form()],
-    description: Annotated[Optional[str], Form()] = None,
+    tarif_jour: Annotated[str, Form()],
+    description: Annotated[str | None, Form()] = None,
     disponible: Annotated[bool, Form()] = False,
+    categorie_id: Annotated[str, Form()] = "",
+    tags: Annotated[str, Form()] = "",
 ):
-    payload = {
-        "titre": titre,
-        "tarif_jour": tarif_jour,
-        "description": description if description else None,
-        "disponible": disponible,
-    }
+    if not token:
+        return RedirectResponse(url="/connexion?suivant=/items/new", status_code=303)
+    saisie = _item_form_values(
+        titre,
+        description,
+        tarif_jour,
+        disponible,
+        categorie_id,
+        tags,
+    )
+    payload = _item_payload(saisie)
     try:
         new_item = api_client.create_item(payload, token=token)
     except ApiError as exc:
-        if exc.status_code == 422:
-            return templates.TemplateResponse(
-                request,
-                "items/form.html",
-                {
-                    "erreurs": exc.messages(),
-                    "saisie": payload,
-                },
-                status_code=422,
+        if exc.status_code == 401:
+            return RedirectResponse(
+                url="/connexion?suivant=/items/new",
+                status_code=303,
             )
-        raise exc
+        if exc.status_code == 422:
+            return _render_item_form(
+                request,
+                categories=api_client.list_categories(),
+                erreurs=exc.messages(),
+                saisie=saisie,
+                status_code=exc.status_code,
+            )
+        raise
 
     return RedirectResponse(f"/items/{new_item['id']}", status_code=303)
+
+
+@router.get("/items/{item_id}/modifier", response_class=HTMLResponse)
+def edit_item_page(request: Request, item_id: int, token: TokenDep):
+    target = f"/items/{item_id}/modifier"
+    if not token:
+        return RedirectResponse(
+            url=f"/connexion?suivant={target}",
+            status_code=303,
+        )
+    try:
+        item = api_client.get_item(item_id)
+        current_user = api_client.get_me(token)
+    except ApiError as exc:
+        if exc.status_code == 401:
+            return RedirectResponse(
+                url=f"/connexion?suivant={target}",
+                status_code=303,
+            )
+        if exc.status_code == 404:
+            return _render_item_error(request, exc.messages(), exc.status_code)
+        raise
+
+    if current_user["id"] != item["owner"]["id"]:
+        return _render_item_error(
+            request,
+            ["Seul le propriétaire peut modifier cette annonce."],
+            403,
+        )
+
+    return _render_item_form(
+        request,
+        item=item,
+        categories=api_client.list_categories(),
+    )
+
+
+@router.post("/items/{item_id}/modifier")
+def edit_item_action(
+    request: Request,
+    item_id: int,
+    token: TokenDep,
+    titre: Annotated[str, Form()],
+    tarif_jour: Annotated[str, Form()],
+    description: Annotated[str | None, Form()] = None,
+    disponible: Annotated[bool, Form()] = False,
+    categorie_id: Annotated[str, Form()] = "",
+    tags: Annotated[str, Form()] = "",
+):
+    target = f"/items/{item_id}/modifier"
+    if not token:
+        return RedirectResponse(
+            url=f"/connexion?suivant={target}",
+            status_code=303,
+        )
+    saisie = _item_form_values(
+        titre,
+        description,
+        tarif_jour,
+        disponible,
+        categorie_id,
+        tags,
+    )
+    try:
+        updated_item = api_client.update_item(
+            item_id,
+            _item_payload(saisie),
+            token=token,
+        )
+    except ApiError as exc:
+        if exc.status_code == 401:
+            return RedirectResponse(
+                url=f"/connexion?suivant={target}",
+                status_code=303,
+            )
+        if exc.status_code in (403, 404):
+            return _render_item_error(request, exc.messages(), exc.status_code)
+        if exc.status_code == 422:
+            return _render_item_form(
+                request,
+                item=api_client.get_item(item_id),
+                categories=api_client.list_categories(),
+                erreurs=exc.messages(),
+                saisie=saisie,
+                status_code=exc.status_code,
+            )
+        raise
+
+    return RedirectResponse(f"/items/{updated_item['id']}", status_code=303)
 
 
 @router.get("/items/{item_id}", response_class=HTMLResponse)
@@ -134,6 +271,80 @@ def item_detail_page(request: Request, item_id: int, token: TokenDep):
         "items/detail.html",
         load_item_detail_context(item_id, token),
     )
+
+
+def _render_item_form(
+    request: Request,
+    *,
+    categories: list[dict[str, Any]],
+    item: dict[str, Any] | None = None,
+    erreurs: list[str] | None = None,
+    saisie: dict[str, Any] | None = None,
+    status_code: int = 200,
+):
+    return templates.TemplateResponse(
+        request,
+        "items/form.html",
+        {
+            "categories": categories,
+            "edition": item is not None,
+            "erreurs": erreurs or [],
+            "item": item,
+            "saisie": saisie,
+        },
+        status_code=status_code,
+    )
+
+
+def _render_item_error(
+    request: Request,
+    messages: list[str],
+    status_code: int,
+):
+    return templates.TemplateResponse(
+        request,
+        "erreur.html",
+        {"message": "; ".join(messages)},
+        status_code=status_code,
+    )
+
+
+def _item_form_values(
+    titre: str,
+    description: str | None,
+    tarif_jour: str,
+    disponible: bool,
+    categorie_id: str,
+    tags: str,
+) -> dict[str, Any]:
+    return {
+        "titre": titre,
+        "description": description,
+        "tarif_jour": tarif_jour,
+        "disponible": disponible,
+        "categorie_id": categorie_id,
+        "tags": tags,
+    }
+
+
+def _item_payload(saisie: dict[str, Any]) -> dict[str, Any]:
+    category_value = saisie["categorie_id"]
+    categorie_id: int | str | None = (
+        int(category_value) if category_value.isdecimal() else category_value or None
+    )
+
+    return {
+        "titre": saisie["titre"],
+        "description": saisie["description"] or None,
+        "tarif_jour": saisie["tarif_jour"],
+        "disponible": saisie["disponible"],
+        "categorie_id": categorie_id,
+        "tags": [
+            tag.strip()
+            for tag in saisie["tags"].split(",")
+            if tag.strip()
+        ],
+    }
 
 
 build_item_detail_context = load_item_detail_context

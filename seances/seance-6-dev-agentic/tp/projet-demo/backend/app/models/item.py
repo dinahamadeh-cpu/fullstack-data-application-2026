@@ -8,7 +8,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base
 
 if TYPE_CHECKING:
+    from app.models.category import Category
     from app.models.reservation import Reservation
+    from app.models.tag import Tag
     from app.models.user import User
 
 
@@ -23,6 +25,15 @@ class Item(Base):
         ForeignKey("users.id", ondelete="CASCADE"),
         index=True,
         nullable=False,
+    )
+    categorie_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "categories.id",
+            ondelete="SET NULL",
+            name="fk_items_categorie_id_categories",
+        ),
+        index=True,
+        nullable=True,
     )
     titre: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -40,6 +51,11 @@ class Item(Base):
     )
 
     owner: Mapped["User"] = relationship(back_populates="items")
+    categorie: Mapped["Category | None"] = relationship(back_populates="items")
+    tags: Mapped[list["Tag"]] = relationship(
+        secondary="item_tags",
+        back_populates="items",
+    )
     reservations: Mapped[list["Reservation"]] = relationship(
         back_populates="item",
         cascade="all, delete-orphan",

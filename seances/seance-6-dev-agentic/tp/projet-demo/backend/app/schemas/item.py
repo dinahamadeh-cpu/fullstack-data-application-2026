@@ -1,7 +1,38 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
+
+from app.schemas.category import CategoryRead
+
+TagName = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=50),
+]
+ItemSort = Literal["prix_croissant", "prix_decroissant", "plus_recent"]
+
+
+def _normalize_tags(tags: list[str]) -> list[str]:
+    normalized_tags: list[str] = []
+    seen: set[str] = set()
+    for tag in tags:
+        normalized = tag.lower()
+        if len(normalized) > 50:
+            raise ValueError("Un tag ne peut pas dépasser 50 caractères")
+        if normalized not in seen:
+            seen.add(normalized)
+            normalized_tags.append(normalized)
+    if len(normalized_tags) > 10:
+        raise ValueError("Une annonce ne peut pas contenir plus de 10 tags")
+    return normalized_tags
 
 
 class OwnerRead(BaseModel):
@@ -15,6 +46,13 @@ class ItemCreate(BaseModel):
     description: str | None = None
     tarif_jour: Decimal = Field(gt=0, max_digits=8, decimal_places=2)
     disponible: bool = True
+    categorie_id: int | None = Field(default=None, ge=1)
+    tags: list[TagName] = Field(default_factory=list)
+
+    @field_validator("tags")
+    @classmethod
+    def normalize_tags(cls, tags: list[str]) -> list[str]:
+        return _normalize_tags(tags)
 
 
 class ItemUpdate(BaseModel):
@@ -22,6 +60,20 @@ class ItemUpdate(BaseModel):
     description: str | None = None
     tarif_jour: Decimal | None = Field(default=None, gt=0, max_digits=8, decimal_places=2)
     disponible: bool | None = None
+    categorie_id: int | None = Field(default=None, ge=1)
+    tags: list[TagName] = Field(default_factory=list)
+
+    @field_validator("tags")
+    @classmethod
+    def normalize_tags(cls, tags: list[str]) -> list[str]:
+        return _normalize_tags(tags)
+
+
+class TagRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    nom: str
 
 
 class ItemRead(BaseModel):
@@ -33,4 +85,42 @@ class ItemRead(BaseModel):
     tarif_jour: Decimal
     disponible: bool
     created_at: datetime
+    categorie: CategoryRead | None
+    tags: list[TagRead]
     owner: OwnerRead
+
+
+class ItemSearch(BaseModel):
+    skip: int = Field(default=0, ge=0)
+    limit: int = Field(default=20, ge=1, le=100)
+    q: str | None = None
+    disponible: bool | None = None
+    owner_id: int | None = Field(default=None, ge=1)
+    categorie_id: int | None = Field(default=None, ge=1)
+    prix_min: Decimal | None = Field(default=None, ge=0, max_digits=8, decimal_places=2)
+    prix_max: Decimal | None = Field(default=None, ge=0, max_digits=8, decimal_places=2)
+    date_debut: date | None = None
+    date_fin: date | None = None
+    tri: ItemSort | None = None
+
+    @model_validator(mode="after")
+    def validate_filters(self) -> "ItemSearch":
+        if (
+            self.prix_min is not None
+            and self.prix_max is not None
+            and self.prix_min > self.prix_max
+        ):
+            raise ValueError(
+                "Le prix minimal doit être inférieur ou égal au prix maximal"
+            )
+        if (self.date_debut is None) != (self.date_fin is None):
+            raise ValueError("Les deux dates doivent être renseignées ensemble")
+        if (
+            self.date_debut is not None
+            and self.date_fin is not None
+            and self.date_fin <= self.date_debut
+        ):
+            raise ValueError(
+                "La date de fin doit être postérieure à la date de début"
+            )
+        return self

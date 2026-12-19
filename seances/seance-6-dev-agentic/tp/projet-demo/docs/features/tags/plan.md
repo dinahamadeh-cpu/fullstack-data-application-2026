@@ -1,7 +1,7 @@
 # Plan d’implémentation — Catégories, tags et recherche avancée multicritères
 
 **Fiche** : [fiche.md](fiche.md)  
-**Statut** : brouillon
+**Statut** : validé
 
 ## 1. Rappel du périmètre
 

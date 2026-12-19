@@ -94,13 +94,57 @@ class ApiClient:
         owner_id: int | None = None,
         disponible: bool | None = None,
         token: str | None = None,
+        q: str | None = None,
+        categorie_id: str | None = None,
+        prix_min: str | None = None,
+        prix_max: str | None = None,
+        date_debut: str | None = None,
+        date_fin: str | None = None,
+        tri: str | None = None,
     ) -> List[dict[str, Any]]:
-        params = {}
+        params: dict[str, str | int | bool] = {}
         if owner_id is not None:
             params["owner_id"] = owner_id
         if disponible is not None:
             params["disponible"] = disponible
+        for key, value in {
+            "q": q,
+            "categorie_id": categorie_id,
+            "prix_min": prix_min,
+            "prix_max": prix_max,
+            "date_debut": date_debut,
+            "date_fin": date_fin,
+            "tri": tri,
+        }.items():
+            if value is not None and value != "":
+                params[key] = value
         return self._send("GET", "/items", params=params or None, token=token)
+
+    def list_categories(self) -> List[dict[str, Any]]:
+        return self._send("GET", "/categories")
+
+    def create_category(
+        self,
+        data: dict[str, Any],
+        token: str | None,
+    ) -> dict[str, Any]:
+        return self._send("POST", "/categories", json=data, token=token)
+
+    def update_category(
+        self,
+        category_id: int,
+        data: dict[str, Any],
+        token: str | None,
+    ) -> dict[str, Any]:
+        return self._send(
+            "PATCH",
+            f"/categories/{category_id}",
+            json=data,
+            token=token,
+        )
+
+    def delete_category(self, category_id: int, token: str | None) -> None:
+        self._send("DELETE", f"/categories/{category_id}", token=token)
 
     def list_demandes(self, token: str | None) -> List[dict[str, Any]]:
         return self._send("GET", "/demandes", token=token)
@@ -147,6 +191,19 @@ class ApiClient:
 
     def create_item(self, data: dict[str, Any], token: str | None) -> dict[str, Any]:
         return self._send("POST", "/items", json=data, token=token)
+
+    def update_item(
+        self,
+        item_id: int,
+        data: dict[str, Any],
+        token: str | None,
+    ) -> dict[str, Any]:
+        return self._send(
+            "PATCH",
+            f"/items/{item_id}",
+            json=data,
+            token=token,
+        )
 
     def list_item_reservations(
         self, item_id: int, token: str | None = None

@@ -128,7 +128,7 @@ AC-03.3  Given un membre qui n'est pas propriétaire de l'annonce
          When  il tente d'en modifier la catégorie ou les tags
          Then  la modification est refusée et l'annonce reste inchangée
 
-AC-03.4  Given une catégorie inexistante, un nom de catégorie vide ou plus de 10 tags
+AC-03.4  Given une catégorie inexistante, cette règle s'applique uniquement à la création/renommage de catégorie par l'admin
          When  le prêteur tente d'enregistrer l'annonce
          Then  l'enregistrement est refusé et l'utilisateur est informé de la donnée invalide
 ```

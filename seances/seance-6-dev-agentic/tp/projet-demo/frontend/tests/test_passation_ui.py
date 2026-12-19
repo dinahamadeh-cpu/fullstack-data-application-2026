@@ -53,7 +53,7 @@ def _configure_detail_mocks(
     monkeypatch.setattr(
         api_client,
         "get_me",
-        lambda _token: {"id": current_user_id},
+        lambda _token: {"id": current_user_id, "role": "member"},
     )
     monkeypatch.setattr(
         api_client,

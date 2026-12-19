@@ -68,7 +68,11 @@ class DemandesUiTests(unittest.TestCase):
             )
         )
         stack.enter_context(
-            patch.object(api_client, "get_me", return_value={"id": user_id})
+            patch.object(
+                api_client,
+                "get_me",
+                return_value={"id": user_id, "role": "member"},
+            )
         )
         stack.enter_context(
             patch.object(
@@ -190,7 +194,11 @@ class DemandesUiTests(unittest.TestCase):
             patch.object(api_client, "get_demande", return_value=closed_demande)
         )
         stack.enter_context(
-            patch.object(api_client, "get_me", return_value={"id": 9})
+            patch.object(
+                api_client,
+                "get_me",
+                return_value={"id": 9, "role": "member"},
+            )
         )
         closed = self.client.get(
             "/demandes/31",
