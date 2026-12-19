@@ -362,6 +362,49 @@ def test_service_acceptation_appelle_reservation_service_et_cree_pin(
     assert passation.code_retrait != passation.code_restitution
 
 
+def test_ac_03_2_acceptation_demande_urgente_fige_meme_snapshot(
+    db_session: Session,
+    alice: User,
+    bob: User,
+    item: dict,
+) -> None:
+    item_model = db_session.get(Item, item["id"])
+    assert item_model is not None
+    item_model.tarif_jour = Decimal("10.00")
+    item_model.remise_3j_pct = Decimal("20")
+    db_session.flush()
+
+    demande = DemandeUrgenteRepository(db_session).add(
+        demandeur_id=bob.id,
+        titre="Location urgente",
+        description=None,
+        date_debut=date(2027, 1, 8),
+        date_fin=date(2027, 1, 11),
+        budget_max_jour=Decimal("20.00"),
+    )
+    proposition = PropositionPretRepository(db_session).add(
+        demande_id=demande.id,
+        item_id=item_model.id,
+        preteur_id=alice.id,
+        message=None,
+    )
+
+    DemandeUrgenteService(db_session).accept_proposition(
+        proposition.id,
+        demandeur_id=bob.id,
+    )
+
+    reservation = db_session.scalar(
+        select(Reservation).where(
+            Reservation.item_id == item_model.id,
+            Reservation.borrower_id == bob.id,
+        )
+    )
+    assert reservation is not None
+    assert reservation.prix_total_fige == Decimal("24.00")
+    assert reservation.detail_tarification["regle_appliquee"] == "remise_3j"
+
+
 def test_service_acceptation_verrouille_demande_puis_objet(
     db_session: Session,
     alice: User,

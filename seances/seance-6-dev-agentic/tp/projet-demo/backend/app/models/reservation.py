@@ -1,7 +1,8 @@
 from datetime import date
-from typing import TYPE_CHECKING
+from decimal import Decimal
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, String
+from sqlalchemy import JSON, CheckConstraint, Date, ForeignKey, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
@@ -22,6 +23,10 @@ class Reservation(Base):
             "statut IN ('active', 'annulee', 'terminee', 'litige')",
             name="statut_valide",
         ),
+        CheckConstraint(
+            "prix_total_fige IS NULL OR prix_total_fige >= 0",
+            name="ck_reservations_prix_total_fige_non_negatif",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -37,6 +42,12 @@ class Reservation(Base):
     )
     date_debut: Mapped[date] = mapped_column(Date, nullable=False)
     date_fin: Mapped[date] = mapped_column(Date, nullable=False)
+    prix_total_fige: Mapped[Decimal | None] = mapped_column(
+        Numeric(8, 2), nullable=True
+    )
+    detail_tarification: Mapped[dict[str, Any] | None] = mapped_column(
+        JSON, nullable=True
+    )
     statut: Mapped[str] = mapped_column(
         String(20),
         default="active",

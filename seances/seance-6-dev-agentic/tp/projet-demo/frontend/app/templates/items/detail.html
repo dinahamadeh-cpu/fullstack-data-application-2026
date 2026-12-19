@@ -8,6 +8,18 @@
 {% if request.query_params.get("reservation") == "ok" %}
   <p class="alerte alerte-succes">Réservation effectuée avec succès !</p>
 {% endif %}
+{% if request.query_params.get("ajout") == "ok" %}
+  <p class="alerte alerte-succes">Objet ajouté à vos favoris.</p>
+{% endif %}
+{% if request.query_params.get("favori_retrait") == "ok" %}
+  <p class="alerte alerte-succes">Objet retiré de vos favoris.</p>
+{% endif %}
+{% if request.query_params.get("alerte") == "ok" %}
+  <p class="alerte alerte-succes">Préférence d'alerte mise à jour.</p>
+{% endif %}
+{% if request.query_params.get("disponibilite") == "ok" %}
+  <p class="alerte alerte-succes">Objet remis en disponibilité.</p>
+{% endif %}
 {% if request.query_params.get("annulation") == "ok" %}
   <p class="alerte alerte-succes">Réservation annulée.</p>
 {% endif %}
@@ -70,6 +82,34 @@
   {% endif %}
 </p>
 
+{% if current_user_id == item.owner.id and not item.disponible %}
+  <form method="post" action="/items/{{ item.id }}/disponibilite">
+    <button type="submit">Remettre l'objet en disponibilité</button>
+  </form>
+{% elif current_user_id and current_user_id != item.owner.id %}
+  {% if favori %}
+    <p>Objet ajouté à vos favoris.</p>
+    <form method="post" action="/items/{{ item.id }}/favoris/supprimer">
+      <button type="submit">Retirer des favoris</button>
+    </form>
+    <form method="post" action="/items/{{ item.id }}/favoris/alerte">
+      <button type="submit" name="active" value="{{ 'false' if favori.alerte_active else 'true' }}">
+        {{ "Désactiver l'alerte" if favori.alerte_active else "Activer l'alerte de disponibilité" }}
+      </button>
+    </form>
+    <p>Alerte de disponibilité : {{ "active" if favori.alerte_active else "inactive" }}.</p>
+  {% else %}
+    <form method="post" action="/items/{{ item.id }}/favoris">
+      <button type="submit">Ajouter aux favoris</button>
+    </form>
+  {% endif %}
+{% elif not current_user_id %}
+  <p>
+    <a href="/connexion?suivant=/items/{{ item.id }}">Connectez-vous</a>
+    pour ajouter cet objet à vos favoris et suivre sa disponibilité.
+  </p>
+{% endif %}
+
 <hr>
 
 <h2>Réserver ce matériel</h2>
@@ -82,16 +122,67 @@
     </ul>
   </div>
 {% endif %}
+{% if erreurs_estimation %}
+  <div class="alerte alerte-erreur" role="alert">
+    <ul>
+      {% for err in erreurs_estimation %}
+        <li>{{ err }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}
 
-<form method="post" action="/items/{{ item.id }}/reservations">
+<form method="get" action="/items/{{ item.id }}">
   <label for="date_debut">Du :</label>
-  <input type="date" id="date_debut" name="date_debut" value="{{ saisie.date_debut if saisie else '' }}" required>
+  <input
+    type="date"
+    id="date_debut"
+    name="date_debut"
+    value="{{ (saisie.date_debut if saisie else date_debut) or '' }}"
+    required
+  >
 
   <label for="date_fin">Au :</label>
-  <input type="date" id="date_fin" name="date_fin" value="{{ saisie.date_fin if saisie else '' }}" required>
+  <input
+    type="date"
+    id="date_fin"
+    name="date_fin"
+    value="{{ (saisie.date_fin if saisie else date_fin) or '' }}"
+    required
+  >
 
-  <button type="submit">Réserver</button>
+  <button type="submit">Estimer le prix</button>
+  <button
+    type="submit"
+    formmethod="post"
+    formaction="/items/{{ item.id }}/reservations"
+  >Réserver</button>
 </form>
+
+{% if estimation_tarif %}
+  {% set tarif = estimation_tarif.detail_tarification %}
+  <section aria-labelledby="estimation-tarif">
+    <h3 id="estimation-tarif">Estimation du prix</h3>
+    <p>
+      Tarif de base : {{ tarif.tarif_journalier_base }} € / jour ×
+      {{ tarif.nb_jours }} jours = {{ tarif.montant_avant_remise }} €.
+    </p>
+    {% if tarif.regle_appliquee == "forfait_weekend" %}
+      <p>
+        Forfait week-end retenu : {{ tarif.forfait_weekend_configure }} € ;
+        tarif dégressif calculé : {{ tarif.total_tarif_degressif }} €.
+      </p>
+    {% elif tarif.regle_degressive != "aucune" %}
+      <p>
+        Remise {{ tarif.remise_pct }} % ({{ tarif.regle_degressive }}) :
+        {{ tarif.montant_remise }} € de remise.
+      </p>
+    {% else %}
+      <p>Aucune remise appliquée.</p>
+    {% endif %}
+    <p><strong>Total estimé : {{ estimation_tarif.prix_total }} €</strong></p>
+  </section>
+{% endif %}
 
 <hr>
 
@@ -103,6 +194,7 @@
         <th>Début</th>
         <th>Fin</th>
         <th>Statut</th>
+        <th>Tarif figé</th>
         <th>Action</th>
       </tr>
     </thead>
@@ -112,6 +204,32 @@
           <td>{{ r.date_debut }}</td>
           <td>{{ r.date_fin }}</td>
           <td>{{ r.statut }}</td>
+          <td>
+            {% if r.get("prix_total_fige") is not none %}
+              <p><strong>{{ r.get("prix_total_fige") }} €</strong></p>
+              {% set detail_tarif = r.get("detail_tarification") %}
+              {% if detail_tarif %}
+                <p>
+                  {{ detail_tarif.get("nb_jours") }} jours —
+                  {{ detail_tarif.get("tarif_journalier_base") }} € / jour
+                </p>
+                {% if detail_tarif.get("regle_appliquee") == "forfait_weekend" %}
+                  <p>Forfait week-end appliqué.</p>
+                {% elif detail_tarif.get("regle_degressive") != "aucune" %}
+                  <p>
+                    {{ detail_tarif.get("remise_pct") }} % de remise
+                    ({{ detail_tarif.get("regle_degressive") }})
+                  </p>
+                {% else %}
+                  <p>Tarif journalier sans remise.</p>
+                {% endif %}
+              {% else %}
+                <p>Détail tarifaire indisponible.</p>
+              {% endif %}
+            {% else %}
+              <span>Tarif figé indisponible (réservation antérieure).</span>
+            {% endif %}
+          </td>
           <td>
             {% if r.statut == "active" %}
               <form method="post" action="/reservations/{{ r.id }}" style="margin:0;">

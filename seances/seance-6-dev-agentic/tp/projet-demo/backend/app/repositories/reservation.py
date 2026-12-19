@@ -1,11 +1,12 @@
 from datetime import date
+from decimal import Decimal
 
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
 from app.models.reservation import Reservation
 from app.repositories.passation import PassationRepository
-from app.schemas.reservation import ReservationCreate
+from app.schemas.reservation import ReservationCreate, TarificationDetail
 
 
 class ReservationRepository:
@@ -62,8 +63,20 @@ class ReservationRepository:
         stmt = select(Reservation.id).where(and_(*conditions))
         return self.db.scalar(stmt) is not None
 
-    def add(self, data: ReservationCreate, borrower_id: int) -> Reservation:
-        reservation = Reservation(**data.model_dump(), borrower_id=borrower_id)
+    def add(
+        self,
+        data: ReservationCreate,
+        borrower_id: int,
+        *,
+        prix_total_fige: Decimal,
+        detail_tarification: TarificationDetail,
+    ) -> Reservation:
+        reservation = Reservation(
+            **data.model_dump(),
+            borrower_id=borrower_id,
+            prix_total_fige=prix_total_fige,
+            detail_tarification=detail_tarification,
+        )
         self.db.add(reservation)
         self.db.flush()
         PassationRepository(self.db).create_for_reservation(reservation.id)

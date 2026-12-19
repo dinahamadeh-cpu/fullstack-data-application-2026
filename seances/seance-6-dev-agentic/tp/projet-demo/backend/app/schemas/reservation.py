@@ -1,7 +1,11 @@
 from datetime import date
+from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+TarificationDetail = dict[str, int | str | bool | None]
 
 
 class ReservationCreate(BaseModel):
@@ -24,8 +28,15 @@ class ReservationRead(BaseModel):
     borrower_id: int
     date_debut: date
     date_fin: date
+    prix_total_fige: Decimal | None = None
+    detail_tarification: TarificationDetail | None = None
     statut: Literal["active", "annulee", "terminee", "litige"]
     
     
+class ReservationEstimationRead(BaseModel):
+    prix_total: Decimal
+    detail_tarification: TarificationDetail
+
+
 class ReservationUpdate(BaseModel):
     statut: Literal["annulee"]

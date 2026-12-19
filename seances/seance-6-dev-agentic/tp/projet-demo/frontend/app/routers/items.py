@@ -1,4 +1,5 @@
-from typing import Annotated, Any
+from datetime import date
+from typing import Annotated, Any, Optional
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
@@ -63,11 +64,15 @@ def new_item_page(request: Request, token: TokenDep):
 def load_item_detail_context(
     item_id: int,
     token: str | None,
+    *,
+    date_debut: date | None = None,
+    date_fin: date | None = None,
 ) -> dict[str, Any]:
     item = api_client.get_item(item_id)
     avis = api_client.get_item_avis(item_id)
     reservations: list[dict[str, Any]] = []
     current_user_id = None
+    favori = None
     etats_des_lieux: dict[int, dict[str, Any]] = {}
     prolongations_par_reservation: dict[int, list[dict[str, Any]]] = {}
     passations: dict[int, dict[str, Any]] = {}
@@ -80,10 +85,19 @@ def load_item_detail_context(
                 raise
         else:
             try:
+                owner_id = item["owner"]["id"]
+                if current_user_id != owner_id:
+                    favori = next(
+                        (
+                            entry
+                            for entry in api_client.list_favoris(token=token)
+                            if entry["item"]["id"] == item_id
+                        ),
+                        None,
+                    )
                 reservations = api_client.list_item_reservations(
                     item_id, token=token
                 )
-                owner_id = item["owner"]["id"]
                 for reservation in reservations:
                     is_owner = current_user_id == owner_id
                     is_borrower = current_user_id == reservation["borrower_id"]
@@ -116,20 +130,45 @@ def load_item_detail_context(
                 prolongations_par_reservation = {}
                 passations = {}
                 current_user_id = None
+                favori = None
 
     avis_reservation_ids = {
         entry["reservation_id"] for entry in avis["avis"]
     }
-    return {
+    context = {
         "item": item,
         "avis": avis,
         "avis_reservation_ids": avis_reservation_ids,
         "reservations": reservations,
         "current_user_id": current_user_id,
+        "favori": favori,
         "etats_des_lieux": etats_des_lieux,
         "prolongations_par_reservation": prolongations_par_reservation,
         "passations": passations,
+        "date_debut": date_debut,
+        "date_fin": date_fin,
+        "estimation_tarif": None,
+        "erreurs_estimation": [],
     }
+    if date_debut is not None and date_fin is not None:
+        try:
+            context["estimation_tarif"] = api_client.estimate_item(
+                item_id,
+                date_debut,
+                date_fin,
+            )
+        except ApiError as exc:
+            if exc.status_code != 422:
+                raise
+            context["erreurs_estimation"] = exc.messages()
+    return context
+
+
+def _optional_tariff_value(value: str | None) -> str | None:
+    if value is None:
+        return None
+    value = value.strip()
+    return value or None
 
 
 @router.post("/items")
@@ -142,6 +181,9 @@ def create_item_action(
     disponible: Annotated[bool, Form()] = False,
     categorie_id: Annotated[str, Form()] = "",
     tags: Annotated[str, Form()] = "",
+    remise_3j_pct: Annotated[str | None, Form()] = None,
+    remise_7j_pct: Annotated[str | None, Form()] = None,
+    forfait_weekend: Annotated[str | None, Form()] = None,
 ):
     if not token:
         return RedirectResponse(url="/connexion?suivant=/items/new", status_code=303)
@@ -153,7 +195,12 @@ def create_item_action(
         categorie_id,
         tags,
     )
-    payload = _item_payload(saisie)
+    payload = {
+        **_item_payload(saisie),
+        "remise_3j_pct": _optional_tariff_value(remise_3j_pct),
+        "remise_7j_pct": _optional_tariff_value(remise_7j_pct),
+        "forfait_weekend": _optional_tariff_value(forfait_weekend),
+    }
     try:
         new_item = api_client.create_item(payload, token=token)
     except ApiError as exc:
@@ -265,11 +312,24 @@ def edit_item_action(
 
 
 @router.get("/items/{item_id}", response_class=HTMLResponse)
-def item_detail_page(request: Request, item_id: int, token: TokenDep):
+def item_detail_page(
+    request: Request,
+    item_id: int,
+    token: TokenDep,
+    date_debut: date | None = None,
+    date_fin: date | None = None,
+):
+    context = load_item_detail_context(
+        item_id,
+        token,
+        date_debut=date_debut,
+        date_fin=date_fin,
+    )
     return templates.TemplateResponse(
         request,
         "items/detail.html",
-        load_item_detail_context(item_id, token),
+        context,
+        status_code=422 if context["erreurs_estimation"] else 200,
     )
 
 
