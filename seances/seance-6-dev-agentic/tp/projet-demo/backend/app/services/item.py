@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import ForbiddenError, NotFoundError
+from app.core.exceptions import ForbiddenError, InvalidInputError, NotFoundError
 from app.models.item import Item
 from app.repositories.item import ItemRepository
 from app.schemas.item import ItemCreate, ItemUpdate
@@ -40,6 +40,19 @@ class ItemService:
         item = self.get_item(item_id)
         if item.owner_id != user_id:
             raise ForbiddenError("Vous n'êtes pas le propriétaire de cet objet")
+
+        updates = data.model_dump(exclude_unset=True)
+        remise_3j_pct = updates.get("remise_3j_pct", item.remise_3j_pct)
+        remise_7j_pct = updates.get("remise_7j_pct", item.remise_7j_pct)
+        if (
+            remise_3j_pct is not None
+            and remise_7j_pct is not None
+            and remise_7j_pct < remise_3j_pct
+        ):
+            raise InvalidInputError(
+                "La remise 7 jours doit être supérieure ou égale à la remise 3 jours"
+            )
+
         return self.repo.update(item, data)
 
     def delete_item(self, item_id: int, user_id: int) -> None:

@@ -1,3 +1,6 @@
+from datetime import date
+from decimal import Decimal, ROUND_HALF_UP
+
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
@@ -6,7 +9,85 @@ from app.models.reservation import Reservation
 from app.repositories.item import ItemRepository
 from app.repositories.reservation import ReservationRepository
 from app.repositories.user import UserRepository
-from app.schemas.reservation import ReservationCreate
+from app.schemas.reservation import ReservationCreate, TarificationDetail
+
+
+def calculer_tarif_reservation(
+    date_debut: date,
+    date_fin: date,
+    tarif_jour: Decimal,
+    *,
+    remise_3j_pct: Decimal | None,
+    remise_7j_pct: Decimal | None,
+    forfait_weekend: Decimal | None,
+) -> tuple[Decimal, TarificationDetail]:
+    if date_fin <= date_debut:
+        raise ValueError("La date de fin doit être strictement postérieure à la date de début")
+
+    centime = Decimal("0.01")
+
+    def arrondir(montant: Decimal) -> Decimal:
+        return montant.quantize(centime, rounding=ROUND_HALF_UP)
+
+    nb_jours = (date_fin - date_debut).days
+    tarif_journalier = arrondir(tarif_jour)
+    montant_avant_remise = arrondir(tarif_journalier * nb_jours)
+
+    if nb_jours >= 7 and remise_7j_pct is not None:
+        regle_degressive = "remise_7j"
+        remise_pct = remise_7j_pct
+    elif nb_jours >= 3 and remise_3j_pct is not None:
+        regle_degressive = "remise_3j"
+        remise_pct = remise_3j_pct
+    else:
+        regle_degressive = "aucune"
+        remise_pct = Decimal("0")
+
+    total_degressif = arrondir(
+        montant_avant_remise
+        * (Decimal("100") - remise_pct)
+        / Decimal("100")
+    )
+    montant_remise = arrondir(montant_avant_remise - total_degressif)
+    forfait_applicable = (
+        date_debut.weekday() == 4
+        and date_fin.weekday() == 0
+        and nb_jours == 3
+        and forfait_weekend is not None
+    )
+    montant_forfait = arrondir(forfait_weekend) if forfait_applicable else None
+    if montant_forfait is not None and montant_forfait < total_degressif:
+        forfait_retenu = True
+        prix_total = montant_forfait
+    else:
+        forfait_retenu = False
+        prix_total = total_degressif
+    regle_appliquee = (
+        "forfait_weekend"
+        if forfait_retenu
+        else regle_degressive
+        if remise_pct > 0
+        else "tarif_journalier"
+    )
+
+    details: TarificationDetail = {
+        "nb_jours": nb_jours,
+        "tarif_journalier_base": format(tarif_journalier, ".2f"),
+        "montant_avant_remise": format(montant_avant_remise, ".2f"),
+        "regle_degressive": regle_degressive,
+        "remise_pct": format(remise_pct, "f"),
+        "montant_remise": format(montant_remise, ".2f"),
+        "total_tarif_degressif": format(total_degressif, ".2f"),
+        "forfait_weekend_configure": (
+            format(arrondir(forfait_weekend), ".2f")
+            if forfait_weekend is not None
+            else None
+        ),
+        "forfait_weekend_retenu": forfait_retenu,
+        "regle_appliquee": regle_appliquee,
+        "prix_total": format(prix_total, ".2f"),
+    }
+    return prix_total, details
 
 
 class ReservationService:
@@ -57,7 +138,20 @@ class ReservationService:
         if self.repo.has_overlap(data.item_id, data.date_debut, data.date_fin):
             raise ConflictError("Cet objet est déjà réservé sur ce créneau")
 
-        return self.repo.add(data, borrower_id=borrower_id)
+        prix_total_fige, detail_tarification = calculer_tarif_reservation(
+            data.date_debut,
+            data.date_fin,
+            item.tarif_jour,
+            remise_3j_pct=item.remise_3j_pct,
+            remise_7j_pct=item.remise_7j_pct,
+            forfait_weekend=item.forfait_weekend,
+        )
+        return self.repo.add(
+            data,
+            borrower_id=borrower_id,
+            prix_total_fige=prix_total_fige,
+            detail_tarification=detail_tarification,
+        )
 
     def cancel_reservation(
         self, reservation_id: int, user_id: int | None = None

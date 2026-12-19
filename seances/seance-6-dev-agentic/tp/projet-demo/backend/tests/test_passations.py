@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
@@ -47,6 +48,12 @@ def _create_reservation_with_passation(
             date_fin=date(2026, 10, 12),
         ),
         borrower_id=borrower_id,
+        prix_total_fige=Decimal("40.00"),
+        detail_tarification={
+            "nb_jours": 2,
+            "regle_appliquee": "tarif_journalier",
+            "prix_total": "40.00",
+        },
     )
     reservation.statut = statut
     db_session.flush()

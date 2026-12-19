@@ -2,12 +2,15 @@ from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.exceptions import InvalidInputError
 from app.models.item import Item
 from app.models.user import User
 from app.repositories.item import ItemRepository
+from app.schemas.item import ItemCreate, ItemUpdate
 from app.services.item import ItemService
 
 
@@ -40,6 +43,49 @@ def test_item_model_refuse_regles_tarifaires_hors_limites(
                     )
                 )
                 db_session.flush()
+
+
+@pytest.mark.parametrize(
+    "regles",
+    [
+        {"remise_3j_pct": "-0.01"},
+        {"remise_3j_pct": "100"},
+        {"remise_7j_pct": "-0.01"},
+        {"remise_7j_pct": "100"},
+        {"remise_3j_pct": "20", "remise_7j_pct": "19.99"},
+        {"forfait_weekend": "0"},
+        {"forfait_weekend": "-0.01"},
+    ],
+)
+def test_item_schemas_refusent_regles_tarifaires_invalides(
+    regles: dict[str, str],
+) -> None:
+    with pytest.raises(ValidationError):
+        ItemCreate(titre="Objet", tarif_jour=Decimal("10.00"), **regles)
+
+    with pytest.raises(ValidationError):
+        ItemUpdate(**regles)
+
+
+def test_item_service_update_valide_paliers_avec_valeurs_existantes(
+    db_session: Session,
+    alice: User,
+    item: dict,
+) -> None:
+    item_model = db_session.get(Item, item["id"])
+    assert item_model is not None
+    item_model.remise_3j_pct = Decimal("20")
+    item_model.remise_7j_pct = Decimal("35")
+    db_session.flush()
+
+    with pytest.raises(InvalidInputError):
+        ItemService(db_session).update_item(
+            item_model.id,
+            ItemUpdate(remise_7j_pct=Decimal("10")),
+            user_id=alice.id,
+        )
+
+    assert item_model.remise_7j_pct == Decimal("35.00")
 
 
 def test_create_item(client_alice: TestClient) -> None:

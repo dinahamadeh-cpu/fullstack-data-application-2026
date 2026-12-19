@@ -1,13 +1,100 @@
 from datetime import date
+from decimal import Decimal
+import json
 
 from fastapi.testclient import TestClient
 
+from app.models.item import Item
 from app.models.reservation import Reservation
 from app.models.user import User
 from app.schemas.reservation import ReservationCreate
-from app.services.reservation import ReservationService
+from app.services.reservation import (
+    ReservationService,
+    calculer_tarif_reservation,
+)
 from app.core.exceptions import ConflictError
 import pytest
+
+
+def test_calculer_tarif_reservation_applique_paliers_et_arrondi_decimal() -> None:
+    def calculer(duree: int) -> Decimal:
+        return calculer_tarif_reservation(
+            date_debut=date(2027, 1, 4),
+            date_fin=date(2027, 1, 4 + duree),
+            tarif_jour=Decimal("10.00"),
+            remise_3j_pct=Decimal("20"),
+            remise_7j_pct=Decimal("35"),
+            forfait_weekend=None,
+        )[0]
+
+    assert calculer(2) == Decimal("20.00")
+    assert calculer(3) == Decimal("24.00")
+    assert calculer(6) == Decimal("48.00")
+    assert calculer(7) == Decimal("45.50")
+
+    rounded_total, details = calculer_tarif_reservation(
+        date_debut=date(2027, 1, 4),
+        date_fin=date(2027, 1, 7),
+        tarif_jour=Decimal("0.05"),
+        remise_3j_pct=Decimal("10"),
+        remise_7j_pct=Decimal("20"),
+        forfait_weekend=None,
+    )
+    assert rounded_total == Decimal("0.14")
+    assert details["montant_remise"] == "0.01"
+    assert details["prix_total"] == "0.14"
+    json.dumps(details)
+
+
+def test_calculer_tarif_reservation_compare_forfait_weekend() -> None:
+    debut = date(2027, 1, 1)
+    fin = date(2027, 1, 4)
+
+    weekend_total, weekend_details = calculer_tarif_reservation(
+        debut,
+        fin,
+        Decimal("12.00"),
+        remise_3j_pct=None,
+        remise_7j_pct=None,
+        forfait_weekend=Decimal("25.00"),
+    )
+    assert weekend_total == Decimal("25.00")
+    assert weekend_details["regle_appliquee"] == "forfait_weekend"
+
+    non_cumule_total, non_cumule_details = calculer_tarif_reservation(
+        debut,
+        fin,
+        Decimal("12.00"),
+        remise_3j_pct=Decimal("20"),
+        remise_7j_pct=Decimal("35"),
+        forfait_weekend=Decimal("25.00"),
+    )
+    assert non_cumule_total == Decimal("25.00")
+    assert non_cumule_details["total_tarif_degressif"] == "28.80"
+
+    for forfait in (Decimal("28.80"), Decimal("30.00")):
+        standard_total, standard_details = calculer_tarif_reservation(
+            debut,
+            fin,
+            Decimal("12.00"),
+            remise_3j_pct=Decimal("20"),
+            remise_7j_pct=Decimal("35"),
+            forfait_weekend=forfait,
+        )
+        assert standard_total == Decimal("28.80")
+        assert standard_details["regle_appliquee"] == "remise_3j"
+
+    other_period_total, other_period_details = calculer_tarif_reservation(
+        date(2027, 1, 7),
+        date(2027, 1, 11),
+        Decimal("12.00"),
+        remise_3j_pct=Decimal("20"),
+        remise_7j_pct=Decimal("35"),
+        forfait_weekend=Decimal("1.00"),
+    )
+    assert other_period_total == Decimal("38.40")
+    assert other_period_details["forfait_weekend_retenu"] is False
+
 
 def test_create_reservation(
     client_bob: TestClient,
@@ -33,6 +120,39 @@ def test_create_reservation(
     assert data["date_debut"] == "2026-10-10"
     assert data["date_fin"] == "2026-10-12"
     assert data["statut"] == "active"
+
+
+def test_ac_03_1_snapshot_prix_et_detail_inchanges_apres_modification_item(
+    db_session,
+    bob: User,
+    item: dict,
+) -> None:
+    item_model = db_session.get(Item, item["id"])
+    assert item_model is not None
+    item_model.tarif_jour = Decimal("10.00")
+    item_model.remise_3j_pct = Decimal("20")
+    item_model.remise_7j_pct = Decimal("35")
+    db_session.flush()
+
+    reservation = ReservationService(db_session).create_reservation(
+        ReservationCreate(
+            item_id=item_model.id,
+            date_debut=date(2027, 1, 4),
+            date_fin=date(2027, 1, 7),
+        ),
+        borrower_id=bob.id,
+    )
+    snapshot_initial = dict(reservation.detail_tarification)
+    assert reservation.prix_total_fige == Decimal("24.00")
+
+    item_model.tarif_jour = Decimal("50.00")
+    item_model.remise_3j_pct = None
+    item_model.remise_7j_pct = None
+    db_session.flush()
+    db_session.refresh(reservation)
+
+    assert reservation.prix_total_fige == Decimal("24.00")
+    assert reservation.detail_tarification == snapshot_initial
 
 
 def test_reservation_model_accepte_snapshot_historique_null(
