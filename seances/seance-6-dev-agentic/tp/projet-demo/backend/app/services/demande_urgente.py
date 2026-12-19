@@ -74,6 +74,8 @@ class DemandeUrgenteService:
             raise NotFoundError(f"Objet {data.item_id} introuvable")
         if item.owner_id != preteur_id:
             raise ForbiddenError("Vous ne pouvez proposer que vos propres objets")
+        if item.suspendue:
+            raise ConflictError("Cette annonce est suspendue")
         if not item.disponible:
             raise ConflictError("Cet objet n'est pas disponible à la location")
         if self.reservation_repo.has_overlap(

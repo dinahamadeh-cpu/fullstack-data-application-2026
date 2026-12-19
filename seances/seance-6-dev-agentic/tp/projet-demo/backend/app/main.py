@@ -22,6 +22,7 @@ from app.routers.items import router as items_router
 from app.routers.prolongations import router as prolongations_router
 from app.routers.reservations import router as reservations_router
 from app.routers.auth import router as auth_router
+from app.routers.signalements import router as signalements_router
 
 app = FastAPI(title="GearShare API")
 
@@ -83,3 +84,4 @@ app.include_router(avis_router)
 app.include_router(etats_des_lieux_router)
 app.include_router(favoris_router)
 app.include_router(alertes_router)
+app.include_router(signalements_router)

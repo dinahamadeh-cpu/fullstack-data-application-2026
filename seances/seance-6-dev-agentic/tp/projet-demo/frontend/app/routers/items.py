@@ -67,6 +67,8 @@ def load_item_detail_context(
     *,
     date_debut: date | None = None,
     date_fin: date | None = None,
+    erreurs_signalement: list[str] | None = None,
+    saisie_signalement: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     item = api_client.get_item(item_id)
     avis = api_client.get_item_avis(item_id)
@@ -172,6 +174,8 @@ def load_item_detail_context(
         "date_fin": date_fin,
         "estimation_tarif": None,
         "erreurs_estimation": [],
+        "erreurs_signalement": erreurs_signalement or [],
+        "saisie_signalement": saisie_signalement or {},
     }
     if date_debut is not None and date_fin is not None:
         try:
@@ -185,6 +189,60 @@ def load_item_detail_context(
                 raise
             context["erreurs_estimation"] = exc.messages()
     return context
+
+
+@router.post("/items/{item_id}/signaler")
+def create_signalement_action(
+    request: Request,
+    item_id: int,
+    token: TokenDep,
+    motif: Annotated[str, Form()],
+    commentaire: Annotated[str, Form()],
+):
+    target = f"/items/{item_id}"
+    if not token:
+        return RedirectResponse(
+            url=f"/connexion?suivant={target}",
+            status_code=303,
+        )
+
+    try:
+        api_client.create_signalement(
+            item_id,
+            motif=motif,
+            commentaire=commentaire,
+            token=token,
+        )
+    except ApiError as exc:
+        if exc.status_code == 401:
+            return RedirectResponse(
+                url=f"/connexion?suivant={target}",
+                status_code=303,
+            )
+        if exc.status_code == 404:
+            return _render_item_error(request, exc.messages(), exc.status_code)
+        if exc.status_code in (403, 409, 422):
+            context = load_item_detail_context(
+                item_id,
+                token,
+                erreurs_signalement=exc.messages(),
+                saisie_signalement={
+                    "motif": motif,
+                    "commentaire": commentaire,
+                },
+            )
+            return templates.TemplateResponse(
+                request,
+                "items/detail.html",
+                context,
+                status_code=exc.status_code,
+            )
+        raise
+
+    return RedirectResponse(
+        url=f"{target}?signalement=ok",
+        status_code=303,
+    )
 
 
 def _optional_tariff_value(value: str | None) -> str | None:

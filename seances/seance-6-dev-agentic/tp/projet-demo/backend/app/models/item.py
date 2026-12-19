@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from app.models.category import Category
     from app.models.favori import Favori
     from app.models.reservation import Reservation
+    from app.models.signalement import Signalement
     from app.models.tag import Tag
     from app.models.user import User
 
@@ -82,6 +83,12 @@ class Item(Base):
         server_default="true",
         nullable=False,
     )
+    suspendue: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="false",
+        nullable=False,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -99,6 +106,11 @@ class Item(Base):
         cascade="all, delete-orphan",
     )
     favoris: Mapped[list["Favori"]] = relationship(
+        back_populates="item",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    signalements: Mapped[list["Signalement"]] = relationship(
         back_populates="item",
         cascade="all, delete-orphan",
         passive_deletes=True,

@@ -32,6 +32,11 @@
 {% if request.query_params.get("avis") == "ok" %}
   <p class="alerte alerte-succes">Avis déposé avec succès.</p>
 {% endif %}
+{% if request.query_params.get("signalement") == "ok" %}
+  <p class="alerte alerte-succes" role="status">
+    Signalement envoyé. Merci de votre contribution.
+  </p>
+{% endif %}
 {% if request.query_params.get("prolongation") == "ok" %}
   <p class="alerte alerte-succes">Demande de prolongation envoyée.</p>
 {% elif request.query_params.get("prolongation") == "acceptee" %}
@@ -109,6 +114,59 @@
     pour ajouter cet objet à vos favoris et suivre sa disponibilité.
   </p>
 {% endif %}
+
+<section aria-labelledby="signalement-title">
+  <h2 id="signalement-title">Signaler cette annonce</h2>
+  {% if erreurs_signalement %}
+    <div class="alerte alerte-erreur" role="alert">
+      <ul>
+        {% for erreur in erreurs_signalement %}
+          <li>{{ erreur }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+  {% if current_user_id and current_user_id != item.owner.id %}
+    <form method="post" action="/items/{{ item.id }}/signaler">
+      <label for="signalement-motif">Motif :</label>
+      <select id="signalement-motif" name="motif" required>
+        {% set motif_saisi = saisie_signalement.get("motif", "") %}
+        <option value="" {% if not motif_saisi %}selected{% endif %} disabled>
+          Choisir un motif
+        </option>
+        <option value="arnaque" {% if motif_saisi == "arnaque" %}selected{% endif %}>
+          Arnaque
+        </option>
+        <option value="objet_interdit" {% if motif_saisi == "objet_interdit" %}selected{% endif %}>
+          Objet interdit
+        </option>
+        <option value="comportement" {% if motif_saisi == "comportement" %}selected{% endif %}>
+          Comportement abusif
+        </option>
+        <option value="autre" {% if motif_saisi == "autre" %}selected{% endif %}>
+          Autre
+        </option>
+      </select>
+
+      <label for="signalement-commentaire">Commentaire :</label>
+      <textarea
+        id="signalement-commentaire"
+        name="commentaire"
+        minlength="1"
+        maxlength="500"
+        required
+      >{{ saisie_signalement.get("commentaire", "") }}</textarea>
+      <button type="submit">Envoyer le signalement</button>
+    </form>
+  {% elif not current_user_id %}
+    <p>
+      <a href="/connexion?suivant=/items/{{ item.id }}">Connectez-vous</a>
+      pour signaler cette annonce.
+    </p>
+  {% else %}
+    <p>Vous ne pouvez pas signaler votre propre annonce.</p>
+  {% endif %}
+</section>
 
 <hr>
 
