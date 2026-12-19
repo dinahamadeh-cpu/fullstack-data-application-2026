@@ -142,6 +142,21 @@ class ApiClient:
     def get_item(self, item_id: int) -> dict[str, Any]:
         return self._send("GET", f"/items/{item_id}")
 
+    def estimate_item(
+        self,
+        item_id: int,
+        date_debut: date,
+        date_fin: date,
+    ) -> dict[str, Any]:
+        return self._send(
+            "GET",
+            f"/items/{item_id}/estimation",
+            params={
+                "date_debut": date_debut.isoformat(),
+                "date_fin": date_fin.isoformat(),
+            },
+        )
+
     def update_item(
         self, item_id: int, data: dict[str, Any], token: str | None
     ) -> dict[str, Any]:

@@ -2,7 +2,16 @@ from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Numeric, String, Text, func
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Numeric,
+    String,
+    Text,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base
@@ -17,6 +26,25 @@ class Item(Base):
     __tablename__ = "items"
     __table_args__ = (
         CheckConstraint("tarif_jour > 0", name="ck_items_tarif_jour_positif"),
+        CheckConstraint(
+            "remise_3j_pct IS NULL OR "
+            "(remise_3j_pct >= 0 AND remise_3j_pct < 100)",
+            name="ck_items_remise_3j_pct_range",
+        ),
+        CheckConstraint(
+            "remise_7j_pct IS NULL OR "
+            "(remise_7j_pct >= 0 AND remise_7j_pct < 100)",
+            name="ck_items_remise_7j_pct_range",
+        ),
+        CheckConstraint(
+            "remise_3j_pct IS NULL OR remise_7j_pct IS NULL OR "
+            "remise_7j_pct >= remise_3j_pct",
+            name="ck_items_remises_ordre_coherent",
+        ),
+        CheckConstraint(
+            "forfait_weekend IS NULL OR forfait_weekend > 0",
+            name="ck_items_forfait_weekend_positif",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -28,6 +56,15 @@ class Item(Base):
     titre: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     tarif_jour: Mapped[Decimal] = mapped_column(Numeric(8, 2), nullable=False)
+    remise_3j_pct: Mapped[Decimal | None] = mapped_column(
+        Numeric(5, 2), nullable=True
+    )
+    remise_7j_pct: Mapped[Decimal | None] = mapped_column(
+        Numeric(5, 2), nullable=True
+    )
+    forfait_weekend: Mapped[Decimal | None] = mapped_column(
+        Numeric(8, 2), nullable=True
+    )
     disponible: Mapped[bool] = mapped_column(
         Boolean,
         default=True,

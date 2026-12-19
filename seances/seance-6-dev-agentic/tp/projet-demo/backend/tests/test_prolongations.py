@@ -111,6 +111,39 @@ def _create_reservation(db: Session, suffix: str = "") -> Reservation:
     return reservation
 
 
+def test_prolongation_acceptee_conserve_snapshot_initial_en_mvp(
+    db_session: Session,
+) -> None:
+    reservation = _create_reservation(db_session)
+    item = db_session.get(Item, reservation.item_id)
+    assert item is not None
+    snapshot_initial = {
+        "nb_jours": 4,
+        "regle_appliquee": "tarif_journalier",
+        "prix_total": "40.00",
+    }
+    reservation.prix_total_fige = Decimal("40.00")
+    reservation.detail_tarification = snapshot_initial
+    db_session.flush()
+
+    prolongation = ProlongationPretRepository(db_session).add(
+        reservation_id=reservation.id,
+        ancienne_date_fin=reservation.date_fin,
+        nouvelle_date_fin=date(2026, 12, 8),
+        motif="Besoin de quelques jours supplémentaires",
+    )
+
+    ProlongationService(db_session).accept(
+        prolongation.id,
+        user_id=item.owner_id,
+    )
+    db_session.refresh(reservation)
+
+    assert reservation.date_fin == date(2026, 12, 8)
+    assert reservation.prix_total_fige == Decimal("40.00")
+    assert reservation.detail_tarification == snapshot_initial
+
+
 def test_prolongation_model_check_dates_et_motif(db_session: Session) -> None:
     reservation = _create_reservation(db_session)
     invalid_values = (
