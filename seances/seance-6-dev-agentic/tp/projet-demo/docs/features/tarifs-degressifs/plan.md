@@ -5,7 +5,7 @@
 > état qui marche.
 
 **Fiche** : [fiche.md](fiche.md)  
-**Statut** : en cours
+**Statut** : livré
 
 ## 1. Rappel du périmètre
 
