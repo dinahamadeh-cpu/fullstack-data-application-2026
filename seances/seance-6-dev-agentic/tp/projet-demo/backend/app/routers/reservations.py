@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Path, Query, status
 
 from app.api.deps import CurrentUser, DbSession
+from app.schemas.message import MessageCreate, MessageRead, MessageUnreadCount
 from app.schemas.passation import PassationCodePayload, PassationRead
 from app.schemas.reservation import ReservationCreate, ReservationRead, ReservationUpdate
+from app.services.message import MessageService
 from app.services.passation import PassationService
 from app.services.reservation import ReservationService
 
@@ -84,6 +86,51 @@ def list_reservations(
         item_id=item_id,
         borrower_id=borrower_id,
         user_id=current_user.id,
+    )
+
+
+@router.get(
+    "/messages/non-lus",
+    response_model=list[MessageUnreadCount],
+)
+def list_unread_message_counts(
+    db: DbSession,
+    current_user: CurrentUser,
+    item_id: int = Query(ge=1),
+) -> list[MessageUnreadCount]:
+    return MessageService(db).list_unread_counts_for_item(
+        item_id,
+        current_user,
+    )
+
+
+@router.get(
+    "/{reservation_id}/messages",
+    response_model=list[MessageRead],
+)
+def get_reservation_messages(
+    db: DbSession,
+    current_user: CurrentUser,
+    reservation_id: int = Path(ge=1),
+) -> list[MessageRead]:
+    return MessageService(db).get_messages(reservation_id, current_user)
+
+
+@router.post(
+    "/{reservation_id}/messages",
+    response_model=MessageRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_reservation_message(
+    payload: MessageCreate,
+    db: DbSession,
+    current_user: CurrentUser,
+    reservation_id: int = Path(ge=1),
+) -> MessageRead:
+    return MessageService(db).create_message(
+        reservation_id,
+        payload,
+        current_user,
     )
 
 

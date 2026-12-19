@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from app.models.avis import Avis
     from app.models.etat_des_lieux import EtatDesLieux
     from app.models.item import Item
+    from app.models.message import Message
     from app.models.passation import PassationPin
     from app.models.user import User
 
@@ -68,6 +69,11 @@ class Reservation(Base):
         passive_deletes=True,
         uselist=False,)
     etats_des_lieux: Mapped[list["EtatDesLieux"]] = relationship(
+        back_populates="reservation",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    messages: Mapped[list["Message"]] = relationship(
         back_populates="reservation",
         cascade="all, delete-orphan",
         passive_deletes=True,

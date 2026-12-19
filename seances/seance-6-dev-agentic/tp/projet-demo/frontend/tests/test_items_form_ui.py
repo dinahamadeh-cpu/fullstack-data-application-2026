@@ -231,6 +231,7 @@ class ItemsFormUiTests(unittest.TestCase):
                 return_value={"id": 9, "role": "member"},
             ),
             patch.object(api_client, "list_item_reservations", return_value=[]),
+            patch.object(api_client, "list_unread_message_counts", return_value=[]),
         ):
             response = self.client.get(
                 "/items/7",

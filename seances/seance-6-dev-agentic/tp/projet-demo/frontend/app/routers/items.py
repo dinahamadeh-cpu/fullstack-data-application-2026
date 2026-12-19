@@ -72,14 +72,18 @@ def load_item_detail_context(
     avis = api_client.get_item_avis(item_id)
     reservations: list[dict[str, Any]] = []
     current_user_id = None
+    current_user_role = None
     favori = None
+    messages_non_lus: dict[int, int] = {}
     etats_des_lieux: dict[int, dict[str, Any]] = {}
     prolongations_par_reservation: dict[int, list[dict[str, Any]]] = {}
     passations: dict[int, dict[str, Any]] = {}
 
     if token:
         try:
-            current_user_id = api_client.get_me(token)["id"]
+            current_user = api_client.get_me(token)
+            current_user_id = current_user["id"]
+            current_user_role = current_user.get("role")
         except ApiError as exc:
             if exc.status_code != 401:
                 raise
@@ -98,6 +102,21 @@ def load_item_detail_context(
                 reservations = api_client.list_item_reservations(
                     item_id, token=token
                 )
+                can_access_message_count = current_user_role == "admin" or (
+                    current_user_id == owner_id
+                    or any(
+                        current_user_id == reservation["borrower_id"]
+                        for reservation in reservations
+                    )
+                )
+                if can_access_message_count:
+                    messages_non_lus = {
+                        entry["reservation_id"]: entry["nombre_non_lus"]
+                        for entry in api_client.list_unread_message_counts(
+                            item_id,
+                            token=token,
+                        )
+                    }
                 for reservation in reservations:
                     is_owner = current_user_id == owner_id
                     is_borrower = current_user_id == reservation["borrower_id"]
@@ -130,7 +149,9 @@ def load_item_detail_context(
                 prolongations_par_reservation = {}
                 passations = {}
                 current_user_id = None
+                current_user_role = None
                 favori = None
+                messages_non_lus = {}
 
     avis_reservation_ids = {
         entry["reservation_id"] for entry in avis["avis"]
@@ -141,6 +162,8 @@ def load_item_detail_context(
         "avis_reservation_ids": avis_reservation_ids,
         "reservations": reservations,
         "current_user_id": current_user_id,
+        "current_user_role": current_user_role,
+        "messages_non_lus": messages_non_lus,
         "favori": favori,
         "etats_des_lieux": etats_des_lieux,
         "prolongations_par_reservation": prolongations_par_reservation,

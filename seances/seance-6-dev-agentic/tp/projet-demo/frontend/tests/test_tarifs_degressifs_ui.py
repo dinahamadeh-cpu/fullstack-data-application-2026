@@ -196,6 +196,11 @@ class TarifsDegressifsUITests(unittest.TestCase):
             ),
             patch.object(
                 api_client,
+                "list_unread_message_counts",
+                return_value=[],
+            ),
+            patch.object(
+                api_client,
                 "get_etats_des_lieux",
                 return_value={"depart": None, "retour": None},
             ),
