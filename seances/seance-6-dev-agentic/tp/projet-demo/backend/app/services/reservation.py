@@ -15,6 +15,7 @@ from app.repositories.item import ItemRepository
 from app.repositories.reservation import ReservationRepository
 from app.repositories.user import UserRepository
 from app.schemas.reservation import ReservationCreate, TarificationDetail
+from app.services.alerte import AlerteService
 
 
 def calculer_tarif_reservation(
@@ -196,7 +197,11 @@ class ReservationService:
 
         if reservation.statut == "annulee":
             raise ConflictError("Cette réservation est déjà annulée")
-        return self.repo.cancel(reservation)
+        notify_followers = reservation.statut == "active"
+        cancelled = self.repo.cancel(reservation)
+        if notify_followers:
+            AlerteService(self.db).notify_item_available(item.id)
+        return cancelled
 
     def complete_reservation(
         self, reservation_id: int, user_id: int
