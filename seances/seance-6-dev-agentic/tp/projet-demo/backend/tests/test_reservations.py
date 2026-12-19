@@ -122,6 +122,81 @@ def test_create_reservation(
     assert data["statut"] == "active"
 
 
+def test_ac_02_1_estimation_retourne_prix_et_detail_pour_chaque_palier(
+    client: TestClient,
+    client_alice: TestClient,
+    item: dict,
+) -> None:
+    configured = client_alice.patch(
+        f"/items/{item['id']}",
+        json={
+            "tarif_jour": "10.00",
+            "remise_3j_pct": "20",
+            "remise_7j_pct": "35",
+        },
+    )
+    assert configured.status_code == 200
+
+    cases = (
+        ("2027-01-04", "2027-01-06", "20.00", "tarif_journalier"),
+        ("2027-01-04", "2027-01-07", "24.00", "remise_3j"),
+        ("2027-01-04", "2027-01-10", "48.00", "remise_3j"),
+        ("2027-01-04", "2027-01-11", "45.50", "remise_7j"),
+    )
+    for date_debut, date_fin, expected_total, expected_rule in cases:
+        response = client.get(
+            f"/items/{item['id']}/estimation",
+            params={"date_debut": date_debut, "date_fin": date_fin},
+        )
+        assert response.status_code == 200
+        assert response.json()["prix_total"] == expected_total
+        assert (
+            response.json()["detail_tarification"]["regle_appliquee"]
+            == expected_rule
+        )
+
+
+def test_ac_02_2_estimation_retient_forfait_weekend_plus_avantageux(
+    client: TestClient,
+    client_alice: TestClient,
+    item: dict,
+) -> None:
+    configured = client_alice.patch(
+        f"/items/{item['id']}",
+        json={"tarif_jour": "12.00", "forfait_weekend": "25.00"},
+    )
+    assert configured.status_code == 200
+
+    response = client.get(
+        f"/items/{item['id']}/estimation",
+        params={"date_debut": "2027-01-01", "date_fin": "2027-01-04"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["prix_total"] == "25.00"
+    assert (
+        response.json()["detail_tarification"]["regle_appliquee"]
+        == "forfait_weekend"
+    )
+
+
+def test_ac_02_3_estimation_refuse_dates_invalides_et_item_absent(
+    client: TestClient,
+    item: dict,
+) -> None:
+    invalid_period = client.get(
+        f"/items/{item['id']}/estimation",
+        params={"date_debut": "2027-01-04", "date_fin": "2027-01-04"},
+    )
+    missing_item = client.get(
+        "/items/999999/estimation",
+        params={"date_debut": "2027-01-04", "date_fin": "2027-01-06"},
+    )
+
+    assert invalid_period.status_code == 422
+    assert missing_item.status_code == 404
+
+
 def test_ac_03_1_snapshot_prix_et_detail_inchanges_apres_modification_item(
     db_session,
     bob: User,

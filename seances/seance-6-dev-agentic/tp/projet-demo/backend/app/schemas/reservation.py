@@ -33,5 +33,10 @@ class ReservationRead(BaseModel):
     statut: Literal["active", "annulee", "terminee", "litige"]
     
     
+class ReservationEstimationRead(BaseModel):
+    prix_total: Decimal
+    detail_tarification: TarificationDetail
+
+
 class ReservationUpdate(BaseModel):
     statut: Literal["annulee"]

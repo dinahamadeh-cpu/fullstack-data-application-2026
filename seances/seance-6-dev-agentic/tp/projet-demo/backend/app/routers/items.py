@@ -1,8 +1,12 @@
+from datetime import date
+
 from fastapi import APIRouter, Query, status
 
 from app.api.deps import CurrentUser, DbSession
 from app.schemas.item import ItemCreate, ItemRead, ItemUpdate
+from app.schemas.reservation import ReservationEstimationRead
 from app.services.item import ItemService
+from app.services.reservation import ReservationService
 
 router = APIRouter(prefix="/items", tags=["items"])
 
@@ -31,6 +35,27 @@ def list_items(
         q=q,
         disponible=disponible,
         owner_id=owner_id,
+    )
+
+
+@router.get(
+    "/{item_id}/estimation",
+    response_model=ReservationEstimationRead,
+)
+def estimate_item_reservation(
+    item_id: int,
+    db: DbSession,
+    date_debut: date = Query(...),
+    date_fin: date = Query(...),
+) -> ReservationEstimationRead:
+    prix_total, detail_tarification = ReservationService(db).estimate_price(
+        item_id,
+        date_debut,
+        date_fin,
+    )
+    return ReservationEstimationRead(
+        prix_total=prix_total,
+        detail_tarification=detail_tarification,
     )
 
 

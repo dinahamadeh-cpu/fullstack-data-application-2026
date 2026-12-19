@@ -3,7 +3,12 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
+from app.core.exceptions import (
+    ConflictError,
+    ForbiddenError,
+    InvalidInputError,
+    NotFoundError,
+)
 from app.models.item import Item
 from app.models.reservation import Reservation
 from app.repositories.item import ItemRepository
@@ -116,6 +121,29 @@ class ReservationService:
     ) -> list[Reservation]:
         return self.repo.list(
             skip=skip, limit=limit, item_id=item_id, borrower_id=borrower_id
+        )
+
+    def estimate_price(
+        self,
+        item_id: int,
+        date_debut: date,
+        date_fin: date,
+    ) -> tuple[Decimal, TarificationDetail]:
+        item = self.item_repo.get(item_id)
+        if item is None:
+            raise NotFoundError(f"Item {item_id} introuvable")
+        if date_fin <= date_debut:
+            raise InvalidInputError(
+                "La date de fin doit être strictement postérieure à la date de début"
+            )
+
+        return calculer_tarif_reservation(
+            date_debut,
+            date_fin,
+            item.tarif_jour,
+            remise_3j_pct=item.remise_3j_pct,
+            remise_7j_pct=item.remise_7j_pct,
+            forfait_weekend=item.forfait_weekend,
         )
 
     def create_reservation(
