@@ -1,6 +1,8 @@
 # Fullstack data application — API, données et pilotage d'agent
 
 **le projet se situe dans la séance 6 dans tp où le readme.md est présent afin de lancer le projet**
+
+
 Bienvenue dans ce module de dernière année (E5) — cours et TP.
 
 Vous allez construire une application fullstack (backend **FastAPI**, frontend Python séparé,
