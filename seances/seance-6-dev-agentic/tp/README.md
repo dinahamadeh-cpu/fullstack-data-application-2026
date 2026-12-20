@@ -14,12 +14,12 @@ Application web full-stack de location et partage d'objets entre particuliers, c
 - **Journal de prompts & retours critiques** : [`docs/PROMPT_LOG.md`](./docs/PROMPT_LOG.md)  — détaille notre workflow incrémental, des exemples de prompts d'itération, la résolution de conflits Git/Alembic et notre retour d'expérience honnête sur l'usage de l'agent.
 - **Spécifications, plans & revues** : dossier `docs/features/` (fiches `fiche.md`, plans d'implémentation `plan.md` et documents de revue `review.md`).
 
-## Lancement rapide (sur n'importe quel PC)
+--- ## Lancement rapide (sur n'importe quel PC)
 
 ### 1. Cloner le dépôt et se placer dans le dossier du projet
 
 ```bash
-git clone [https://github.com/dinahamadeh-cpu/fullstack-data-application-2026.git](https://github.com/dinahamadeh-cpu/fullstack-data-application-2026.git)
+git clone https://github.com/dinahamadeh-cpu/fullstack-data-application-2026.git
 cd fullstack-data-application-2026/seances/seance-6-dev-agentic/tp/projet-demo
 ```
 
@@ -69,7 +69,7 @@ Par défaut, tout compte inscrit via l'interface web possède le rôle `member`.
 1. Inscrivez d'abord un compte sur http://localhost:8080 (ex. `admin@example.com`).
 2. Ouvrez `psql` dans le conteneur `db` :
    ```bash
-   docker compose exec db sh -c 'psql -U $POSTGRES_USER -d$POSTGRES_DB'
+   docker compose exec db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
    ```
 3. Passez le compte en `admin`, puis quittez avec `\q` :
    ```sql
@@ -98,7 +98,7 @@ docker compose run --rm frontend python -m unittest discover -s tests -p "test_t
 
 ## Fonctionnalités principales (10)
 
-### Sécurisation des prêts & tarification (Achveiya)
+### Sécurisation des prêts & tarification 
 1. **État des lieux contradictoire (Check-in / Check-out) & gestion des litiges**
    - Sécurisation des prêts entre prêteur et emprunteur tout en préservant la rétrocompatibilité avec la clôture simple (`POST /reservations/{id}/terminer`).
 2. **Prolongation de prêt négociée**
@@ -114,7 +114,9 @@ docker compose run --rm frontend python -m unittest discover -s tests -p "test_t
    - Paliers 3 jours / 7 jours et forfait week-end exact (vendredi → lundi) sans cumul, avec validation stricte des paliers.
    - Estimation publique (`GET /items/{item_id}/estimation`) et snapshot non rétroactif (`prix_total_fige` et `detail_tarification`) figé sur chaque réservation.
 
-### Découverte, communication, modération & suivi (Dina)
+
+
+### Découverte, communication, modération & suivi 
 6. **Favoris & alertes de disponibilité**
    - Liste d'envies avec contrainte `UNIQUE(user_id, item_id)` et accès privé (`403` sinon).
    - Alerte « M'avertir quand disponible » (espace « Mes alertes ») déclenchant une notification interne lors d'une annulation ou clôture de réservation.
