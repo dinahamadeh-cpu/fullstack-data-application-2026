@@ -1,7 +1,6 @@
 # Fullstack data application — API, données et pilotage d'agent
 
-**le projet se situe dans la séance 6 dans tp où le readme.md est présent afin de lancer le projet**
-
+## 📍 Le projet se situe dans [seances/seance-6-dev-agentic/tp/projet-demo](seances/seance-6-dev-agentic/tp/projet-demo) — consultez son [README.md](seances/seance-6-dev-agentic/tp/projet-demo/README.md) pour lancer l'application.
 
 Bienvenue dans ce module de dernière année (E5) — cours et TP.
 
