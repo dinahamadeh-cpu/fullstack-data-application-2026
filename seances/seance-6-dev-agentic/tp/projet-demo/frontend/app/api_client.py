@@ -89,6 +89,49 @@ class ApiClient:
     def get_me(self, token: str) -> dict[str, Any]:
         return self._send("GET", "/auth/me", token=token)
 
+    def get_personal_dashboard(self, token: str) -> dict[str, Any]:
+        return self._send(
+            "GET",
+            "/compte/tableau-de-bord",
+            token=token,
+        )
+
+    def download_personal_history(
+        self,
+        token: str,
+    ) -> tuple[bytes, dict[str, str]]:
+        try:
+            response = self._http.get(
+                "/compte/historique.csv",
+                headers=self._auth_headers(token),
+            )
+        except httpx.RequestError as exc:
+            raise ApiError(503, "Le service backend est indisponible.") from exc
+
+        if response.is_error:
+            detail: Any = response.text
+            try:
+                payload = response.json()
+            except ValueError:
+                pass
+            else:
+                if isinstance(payload, dict) and "detail" in payload:
+                    detail = payload["detail"]
+            raise ApiError(response.status_code, detail)
+
+        header_names = (
+            "content-type",
+            "content-disposition",
+            "cache-control",
+        )
+        if any(name not in response.headers for name in header_names):
+            raise ApiError(502, "La réponse du backend ne contient pas les en-têtes CSV requis.")
+
+        return response.content, {
+            name: response.headers[name]
+            for name in header_names
+        }
+
     def list_items(
         self,
         owner_id: int | None = None,

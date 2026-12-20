@@ -39,6 +39,7 @@ from app.deps import safe_redirect_target
 from app.routers import (
     auth,
     categories,
+    compte,
     demandes,
     favoris,
     items,
@@ -52,6 +53,7 @@ app = FastAPI(title="GearShare — Frontend")
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 app.include_router(auth.router)
 app.include_router(items.router)
+app.include_router(compte.router)
 app.include_router(categories.router)
 app.include_router(reservations.router)
 app.include_router(demandes.router)
