@@ -84,9 +84,17 @@ Par défaut, tout compte inscrit via l'interface web possède le rôle `member`.
 
 ### Tests backend (pytest)
 
+Au premier lancement sur une base PostgreSQL vierge, créez la base de test `gearshare_test` une seule fois :
+
 ```bash
+docker compose exec db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
+
+CREATE DATABASE gearshare_test;
+\q
+
+Puis lancez la suite de tests :
+
 docker compose run --rm backend pytest -q
-```
 
 ### Tests frontend (UI tarifs dégressifs)
 
