@@ -101,7 +101,7 @@ docker compose run --rm backend pytest -q
 ### Tests frontend 
 
 ```bash
-docker compose run --rm frontend python -m unittest discover -s tests```
+docker compose run --rm frontend python -m unittest discover -s tests
 ```
 ---
 
