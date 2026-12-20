@@ -9,6 +9,11 @@ Application web full-stack de location et partage d'objets entre particuliers, c
 
 ---
 
+## Documentation & Processus agentic
+
+- **Journal de prompts & retours critiques** : [`docs/PROMPT_LOG.md`](./docs/PROMPT_LOG.md)  — détaille notre workflow incrémental, des exemples de prompts d'itération, la résolution de conflits Git/Alembic et notre retour d'expérience honnête sur l'usage de l'agent.
+- **Spécifications, plans & revues** : dossier `docs/features/` (fiches `fiche.md`, plans d'implémentation `plan.md` et documents de revue `review.md`).
+
 ## Lancement rapide (sur n'importe quel PC)
 
 ### 1. Cloner le dépôt et se placer dans le dossier du projet
