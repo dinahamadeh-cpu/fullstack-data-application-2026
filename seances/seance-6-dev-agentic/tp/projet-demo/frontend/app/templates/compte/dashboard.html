@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Mon compte — GearShare{% endblock %}
+
+{% block content %}
+<h1>Mon compte</h1>
+
+<p><a href="/mon-compte/historique.csv">Télécharger mon historique CSV</a></p>
+
+<section aria-labelledby="titre-objets-pretes">
+  <h2 id="titre-objets-pretes">Mes objets prêtés</h2>
+  {% if dashboard.objets_pretes %}
+    <table>
+      <thead>
+        <tr>
+          <th>Objet</th>
+          <th>Taux d'occupation (30 derniers jours)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for objet in dashboard.objets_pretes %}
+          <tr>
+            <td>{{ objet.titre }}</td>
+            <td>{{ "%.1f"|format(objet.taux_occupation|float) }} %</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p>Vous n'avez pas encore d'objet prêté.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="titre-emprunts">
+  <h2 id="titre-emprunts">Mes emprunts</h2>
+  {% set categories_emprunts = [
+    ("Actifs", dashboard.emprunts_actifs),
+    ("Passés", dashboard.emprunts_passes),
+    ("Annulés", dashboard.emprunts_annules)
+  ] %}
+  {% for titre, emprunts in categories_emprunts %}
+    <h3>{{ titre }}</h3>
+    {% if emprunts %}
+      <ul>
+        {% for emprunt in emprunts %}
+          <li>
+            {{ emprunt.item_titre }} —
+            du {{ emprunt.date_debut }} au {{ emprunt.date_fin }}
+            {% if emprunt.statut == "litige" %}
+              <span role="status">En litige</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Aucun emprunt dans la catégorie « {{ titre|lower }} ».</p>
+    {% endif %}
+  {% endfor %}
+</section>
+
+<section aria-labelledby="titre-bilan">
+  <h2 id="titre-bilan">Revenus / dépenses</h2>
+  {% if dashboard.bilan.incomplet %}
+    <p class="alerte alerte-erreur" role="alert">
+      Certains montants figés sont absents ; le bilan est incomplet.
+    </p>
+  {% endif %}
+  <dl>
+    <dt>Revenus</dt>
+    <dd>{{ dashboard.bilan.revenus }} €</dd>
+    <dt>Dépenses</dt>
+    <dd>{{ dashboard.bilan.depenses }} €</dd>
+  </dl>
+</section>
+{% endblock %}

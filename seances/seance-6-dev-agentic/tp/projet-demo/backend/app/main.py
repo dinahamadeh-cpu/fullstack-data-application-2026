@@ -15,6 +15,7 @@ from app.core.exceptions import (
 from app.routers.avis import router as avis_router
 from app.routers.categories import router as categories_router
 from app.routers.alertes import router as alertes_router
+from app.routers.compte import router as compte_router
 from app.routers.demandes_urgentes import router as demandes_urgentes_router
 from app.routers.etats_des_lieux import router as etats_des_lieux_router
 from app.routers.favoris import router as favoris_router
@@ -76,6 +77,7 @@ def health(db: DbSession) -> dict[str, str]:
 
 app.include_router(items_router)
 app.include_router(categories_router)
+app.include_router(compte_router)
 app.include_router(demandes_urgentes_router)
 app.include_router(reservations_router)
 app.include_router(prolongations_router)
