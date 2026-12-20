@@ -102,7 +102,7 @@ docker compose run --rm backend pytest -q
 
 ```bash
 docker compose run --rm frontend python -m unittest discover -s tests```
-
+```
 ---
 
 ## Fonctionnalités principales (10)
