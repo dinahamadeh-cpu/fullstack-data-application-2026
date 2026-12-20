@@ -55,9 +55,11 @@ class TarifsDegressifsUITests(unittest.TestCase):
 
         payload = {
             "titre": "Objet à tarif dégressif",
-            "tarif_jour": 10.0,
             "description": None,
+            "tarif_jour": "10.00",
             "disponible": True,
+            "categorie_id": None,
+            "tags": [],
             "remise_3j_pct": "20",
             "remise_7j_pct": "35",
             "forfait_weekend": "25.00",

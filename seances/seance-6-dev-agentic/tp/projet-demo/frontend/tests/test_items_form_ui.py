@@ -92,6 +92,9 @@ class ItemsFormUiTests(unittest.TestCase):
                 "disponible": True,
                 "categorie_id": 2,
                 "tags": ["Batterie", "compacte"],
+                "remise_3j_pct": None,
+                "remise_7j_pct": None,
+                "forfait_weekend": None,
             },
             token="owner-token",
         )
