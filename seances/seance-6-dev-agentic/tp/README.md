@@ -57,7 +57,7 @@ docker compose run --rm backend alembic upgrade head
 
 ### 5. Accéder à l'application
 
-- **Interface web (Frontend)** : http://localhost:8080
+- **Interface web (Frontend)** : http://localhost:8081
 - **Documentation interactive API (Swagger)** : http://localhost:8000/docs
 
 ---
@@ -66,7 +66,7 @@ docker compose run --rm backend alembic upgrade head
 
 Par défaut, tout compte inscrit via l'interface web possède le rôle `member`. Pour tester les fonctionnalités d'administration (gestion des catégories, modération sur `/admin/signalements`) :
 
-1. Inscrivez d'abord un compte sur http://localhost:8080 (ex. `admin@example.com`).
+1. Inscrivez d'abord un compte sur http://localhost:8081 (ex. `admin@example.com`).
 2. Ouvrez `psql` dans le conteneur `db` :
    ```bash
    docker compose exec db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
@@ -76,7 +76,7 @@ Par défaut, tout compte inscrit via l'interface web possède le rôle `member`.
    UPDATE users SET role = 'admin' WHERE email = 'admin@example.com';
    \q
    ```
-4. Déconnectez-vous puis reconnectez-vous sur http://localhost:8080 (et dans Swagger) pour rafraîchir le token.
+4. Déconnectez-vous puis reconnectez-vous sur http://localhost:8081 (et dans Swagger) pour rafraîchir le token.
 
 ---
 
