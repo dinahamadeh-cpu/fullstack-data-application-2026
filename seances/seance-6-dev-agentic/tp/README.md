@@ -88,19 +88,20 @@ Au premier lancement sur une base PostgreSQL vierge, créez la base de test `gea
 
 ```bash
 docker compose exec db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
-
+```
+```bash
 CREATE DATABASE gearshare_test;
 \q
-
+```
 Puis lancez la suite de tests :
 
+```bash
 docker compose run --rm backend pytest -q
-
-### Tests frontend (UI tarifs dégressifs)
+```
+### Tests frontend 
 
 ```bash
-docker compose run --rm frontend python -m unittest discover -s tests -p "test_tarifs_degressifs_ui.py"
-```
+docker compose run --rm frontend python -m unittest discover -s tests```
 
 ---
 
