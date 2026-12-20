@@ -276,11 +276,16 @@ def create_item_action(
         categorie_id,
         tags,
     )
-    payload = {
-        **_item_payload(saisie),
+    saisie.update({
         "remise_3j_pct": _optional_tariff_value(remise_3j_pct),
         "remise_7j_pct": _optional_tariff_value(remise_7j_pct),
         "forfait_weekend": _optional_tariff_value(forfait_weekend),
+    })
+    payload = {
+        **_item_payload(saisie),
+        "remise_3j_pct": saisie["remise_3j_pct"],
+        "remise_7j_pct": saisie["remise_7j_pct"],
+        "forfait_weekend": saisie["forfait_weekend"],
     }
     try:
         new_item = api_client.create_item(payload, token=token)
